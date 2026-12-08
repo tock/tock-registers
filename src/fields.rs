@@ -33,7 +33,7 @@
 //! ```rust
 //! # use core::ptr::NonNull;
 //! # use tock_registers::{register_bitfields, register_map_mmio64};
-//! # use tock_registers::{Mmio64, Read, Write};
+//! # use tock_registers::{Mmio64Ptr, Read, Write};
 //! register_bitfields![u32,
 //!     Uart [
 //!         ENABLE OFFSET(0) NUMBITS(4) [
@@ -56,7 +56,7 @@
 //!
 //! # fn main() {
 //! let mut reg: u32 = 0;
-//! let mmio = Mmio64::new(NonNull::from(&mut reg).cast());
+//! let mmio = Mmio64Ptr::new(NonNull::from(&mut reg).cast());
 //! let reg = unsafe { uart::Real::new(mmio) };
 //! assert!(reg.read(Uart::ENABLE) == 0x00000000);
 //! reg.modify(Uart::ENABLE::ON);

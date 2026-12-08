@@ -5,13 +5,13 @@
 
 #![no_std]
 
-use tock_registers::{Mmio32, Mmio64, Read, Write};
+use tock_registers::{Mmio32Ptr, Mmio64Ptr, Read, Write};
 
 // We intentionally test a couple different macro paths: different macro names, and with or without
 // a leading tock_registers.
 
 register_map! {
-    #![buses(Mmio32, Mmio64)]
+    #![buses(Mmio32Ptr, Mmio64Ptr)]
     a: u8 { Read, Write },
     b: u8 { Read, Write },
 }

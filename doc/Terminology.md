@@ -9,7 +9,7 @@ Type-wise, bus refers to an implementation of the `Address`/`Bus<T>` traits.
 
 These definitions do differ a bit:
 
-1. `Mmio32` and `Mmio32Nullable` ([mmio.rs](../src/mmio.rs)) are the same
+1. `Mmio32Ptr` and `Mmio32PtrNullable` ([mmio.rs](../src/mmio.rs)) are the same
    conceptual bus (32-bit memory-mapped IO), but separate bus types.
 1. `BorrowedBus<T>` (in [bus.rs](../src/bus.rs)) is the same conceptual bus as
    `T`, but a distinct type.

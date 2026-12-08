@@ -24,7 +24,7 @@ fn main() {
     use core::cell::UnsafeCell;
     use core::mem::{offset_of, replace};
     use core::ptr::{NonNull, null_mut};
-    use tock_registers::Mmio64;
+    use tock_registers::Mmio64Ptr;
 
     // Replica of the of the peripheral registers' MMIO interface; allows us to demonstrate how
     // chip_unsafe::RngDma will be used for real (in a board crate).
@@ -43,7 +43,7 @@ fn main() {
         len: 0,
         enable: 0,
     });
-    let mmio = Mmio64::new(NonNull::new(fake.get()).unwrap().cast());
+    let mmio = Mmio64Ptr::new(NonNull::new(fake.get()).unwrap().cast());
     // Safety: `Fake` correctly matches the register map, and this handle (and everything derived
     // from it) is dropped by this function before `fake` is dropped.
     let registers = unsafe { chip_unsafe::rng::Real::new(mmio) };

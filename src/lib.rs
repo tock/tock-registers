@@ -97,7 +97,7 @@ mod map;
 #[cfg(feature = "register_types")]
 mod mmio;
 #[cfg(feature = "register_types")]
-pub use mmio::{Mmio32, Mmio32Nullable, Mmio64, Mmio64Nullable};
+pub use mmio::{Mmio32Ptr, Mmio32PtrNullable, Mmio64Ptr, Mmio64PtrNullable};
 mod mmio_tests;
 
 mod read;

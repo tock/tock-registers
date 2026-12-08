@@ -104,10 +104,10 @@
 #![forbid(non_upper_case_globals)]
 #![forbid(unused)]
 
-use tock_registers::{Mmio32, Mmio64, Read, Write, register_map};
+use tock_registers::{Mmio32Ptr, Mmio64Ptr, Read, Write, register_map};
 
 register_map! {
-    #![buses(Mmio32, Mmio64)]
+    #![buses(Mmio32Ptr, Mmio64Ptr)]
     aa: u8 { Read, Write },
     bb: u8 { Write },
     cc {

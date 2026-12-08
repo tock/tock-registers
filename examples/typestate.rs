@@ -47,7 +47,7 @@ mod typestate {
 // -------------------------------------------------------------------------------------------------
 
 use core::{cell::UnsafeCell, ptr::NonNull};
-use tock_registers::{Mmio64, register_map_mmio64};
+use tock_registers::{Mmio64Ptr, register_map_mmio64};
 use typestate::TypestateWrite;
 
 register_map_mmio64! {
@@ -112,7 +112,7 @@ fn main() {
     // Setup: create a fake peripheral (we don't need behavior, so using Real with a local buffer
     // is fine), construct the registers, and construct the typestate wrapper.
     let peripheral = UnsafeCell::new([0u32; 2]);
-    let mmio = Mmio64::new(NonNull::new(peripheral.get()).unwrap().cast());
+    let mmio = Mmio64Ptr::new(NonNull::new(peripheral.get()).unwrap().cast());
     // Safety: Our fake peripheral is a good-enough model of the theoretical temperature
     // peripheral.
     let registers = unsafe { temperature::Real::new(mmio) };

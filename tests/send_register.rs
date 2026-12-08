@@ -6,10 +6,10 @@
 //! Tests passing a RegisterSender between threads and using it to access a single peripheral.
 
 use std::{ptr::NonNull, sync::mpsc::channel, thread::spawn};
-use tock_registers::{Mmio32, Mmio64, Read, RegisterSender, Write, register_map};
+use tock_registers::{Mmio32Ptr, Mmio64Ptr, Read, RegisterSender, Write, register_map};
 
 register_map! {
-    #[buses(Mmio32, Mmio64)]
+    #[buses(Mmio32Ptr, Mmio64Ptr)]
     counter {
         0 => ctrl: u8 { Read, Write },
     }
@@ -30,9 +30,9 @@ fn two_threads() {
     });
     let mut peripheral: u8 = 1;
     #[cfg(target_pointer_width = "32")]
-    let mmio = Mmio32::new(NonNull::from(&mut peripheral).cast());
+    let mmio = Mmio32Ptr::new(NonNull::from(&mut peripheral).cast());
     #[cfg(target_pointer_width = "64")]
-    let mmio = Mmio64::new(NonNull::from(&mut peripheral).cast());
+    let mmio = Mmio64Ptr::new(NonNull::from(&mut peripheral).cast());
     let register_sender = unsafe { RegisterSender::<counter::Real<_>>::new(mmio) };
     // Use the RegisterSender from this thread.
     assert_eq!(register_sender.borrow().ctrl().get(), 1);

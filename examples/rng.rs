@@ -7,7 +7,7 @@
 ///
 /// This is designed to demonstrate how unit testing hooks integrate with
 /// typical hardware instantiation.
-use tock_registers::{Mmio32, Read, register_map_mmio32};
+use tock_registers::{Mmio32Ptr, Read, register_map_mmio32};
 
 // This defines the peripheral interface. This interface definition is
 // independent of underlying implementation (i.e., real hardware or a mock).
@@ -33,7 +33,7 @@ pub fn create_and_use_rng<R: rng::Interface>() {
     const RNG_HARDWARE_ADDRESS: usize = 0x100;
 
     // Create a (generic) pointer to a peripheral on a 32-bit memory bus.
-    let mmio = Mmio32::from_addr(RNG_HARDWARE_ADDRESS);
+    let mmio = Mmio32Ptr::from_addr(RNG_HARDWARE_ADDRESS);
 
     // Create an `Rng` instance backed by MMIO.
     //

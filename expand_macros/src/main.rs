@@ -56,12 +56,12 @@ fn main() {
             register_map(quote![::tock_registers #tokens], External)
         } else if name.ident == "register_map_mmio32" {
             register_map(
-                quote![::tock_registers #![bus(::tock_registers::Mmio32)] #tokens],
+                quote![::tock_registers #![bus(::tock_registers::Mmio32Ptr)] #tokens],
                 External,
             )
         } else if name.ident == "register_map_mmio64" {
             register_map(
-                quote![::tock_registers #![bus(::tock_registers::Mmio64)] #tokens],
+                quote![::tock_registers #![bus(::tock_registers::Mmio64Ptr)] #tokens],
                 External,
             )
         } else {

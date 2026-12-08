@@ -68,19 +68,19 @@ macro_rules! mmio_structs {
 
 mmio_structs! {
     /// MMIO register bus for 32-bit systems.
-    Mmio32(NonNull<()>)["32"]
+    Mmio32Ptr(NonNull<()>)["32"]
 
     /// MMIO register bus for 64-bit systems.
-    Mmio64(NonNull<()>)["64"]
+    Mmio64Ptr(NonNull<()>)["64"]
 
     /// MMIO register bus for 32-bit systems that can point to a register at the 0 address.
-    Mmio32Nullable(*mut ())["32"]
+    Mmio32PtrNullable(*mut ())["32"]
 
     /// MMIO register bus for 64-bit systems that can point to a register at the 0 address.
-    Mmio64Nullable(*mut ())["64"]
+    Mmio64PtrNullable(*mut ())["64"]
 }
 
-/// Macro to provide impls specific to the non-nullable Mmio* structs.
+/// Macro to provide impls specific to the non-nullable Mmio*Ptr structs.
 macro_rules! impl_nonnull {
     [$($name:ident)*] => {$(
         impl $name {
@@ -130,9 +130,9 @@ macro_rules! impl_nonnull {
     )*}
 }
 
-impl_nonnull![Mmio32 Mmio64];
+impl_nonnull![Mmio32Ptr Mmio64Ptr];
 
-/// Macro to provide impls specific to the Mmio*Nullable structs.
+/// Macro to provide impls specific to the Mmio*PtrNullable structs.
 macro_rules! impl_nullable {
     [$($name:ident)*] => {$(
         impl $name {
@@ -161,7 +161,7 @@ macro_rules! impl_nullable {
     )*}
 }
 
-impl_nullable![Mmio32Nullable Mmio64Nullable];
+impl_nullable![Mmio32PtrNullable Mmio64PtrNullable];
 
 /// Macro to implement the Bus traits for the Mmio* structs.
 macro_rules! bus_impls {
@@ -214,35 +214,35 @@ macro_rules! bus_impls {
     }
 }
 
-bus_impls!(Mmio32, Mmio32Nullable, [], u8, 1);
-bus_impls!(Mmio32, Mmio32Nullable, [], u16, 2);
-bus_impls!(Mmio32, Mmio32Nullable, [], u32, 4);
-bus_impls!(Mmio32, Mmio32Nullable, [], u64, 8);
-bus_impls!(Mmio32, Mmio32Nullable, [], usize, 4);
-bus_impls!(Mmio32, Mmio32Nullable, [T: Sized], *const T, 4);
-bus_impls!(Mmio32, Mmio32Nullable, [T: Sized], *mut T, 4);
-bus_impls!(Mmio64, Mmio64Nullable, [], u8, 1);
-bus_impls!(Mmio64, Mmio64Nullable, [], u16, 2);
-bus_impls!(Mmio64, Mmio64Nullable, [], u32, 4);
-bus_impls!(Mmio64, Mmio64Nullable, [], u64, 8);
-bus_impls!(Mmio64, Mmio64Nullable, [], u128, 16);
-bus_impls!(Mmio64, Mmio64Nullable, [], usize, 8);
-bus_impls!(Mmio64, Mmio64Nullable, [T: Sized], *const T, 8);
-bus_impls!(Mmio64, Mmio64Nullable, [T: Sized], *mut T, 8);
+bus_impls!(Mmio32Ptr, Mmio32PtrNullable, [], u8, 1);
+bus_impls!(Mmio32Ptr, Mmio32PtrNullable, [], u16, 2);
+bus_impls!(Mmio32Ptr, Mmio32PtrNullable, [], u32, 4);
+bus_impls!(Mmio32Ptr, Mmio32PtrNullable, [], u64, 8);
+bus_impls!(Mmio32Ptr, Mmio32PtrNullable, [], usize, 4);
+bus_impls!(Mmio32Ptr, Mmio32PtrNullable, [T: Sized], *const T, 4);
+bus_impls!(Mmio32Ptr, Mmio32PtrNullable, [T: Sized], *mut T, 4);
+bus_impls!(Mmio64Ptr, Mmio64PtrNullable, [], u8, 1);
+bus_impls!(Mmio64Ptr, Mmio64PtrNullable, [], u16, 2);
+bus_impls!(Mmio64Ptr, Mmio64PtrNullable, [], u32, 4);
+bus_impls!(Mmio64Ptr, Mmio64PtrNullable, [], u64, 8);
+bus_impls!(Mmio64Ptr, Mmio64PtrNullable, [], u128, 16);
+bus_impls!(Mmio64Ptr, Mmio64PtrNullable, [], usize, 8);
+bus_impls!(Mmio64Ptr, Mmio64PtrNullable, [T: Sized], *const T, 8);
+bus_impls!(Mmio64Ptr, Mmio64PtrNullable, [T: Sized], *mut T, 8);
 
-/// An alias for [`register_map!`](crate::register_map) with `#![bus(Mmio32)]` at the top.
-/// In other words:
+/// An alias for [`register_map!`](crate::register_map) with
+/// `#![bus(Mmio32Ptr)]` at the top. In other words:
 /// ```
-/// use tock_registers::{register_map_mmio32, Mmio32};
+/// use tock_registers::{register_map_mmio32, Mmio32Ptr};
 /// register_map_mmio32! {
 ///     // Register definitions here
 /// }
 /// ```
 /// is equivalent to:
 /// ```
-/// use tock_registers::{register_map, Mmio32};
+/// use tock_registers::{register_map, Mmio32Ptr};
 /// register_map! {
-///     #![bus(Mmio32)]
+///     #![bus(Mmio32Ptr)]
 ///     // Register definitions here
 /// }
 /// ```
@@ -252,23 +252,23 @@ bus_impls!(Mmio64, Mmio64Nullable, [T: Sized], *mut T, 8);
 #[macro_export]
 macro_rules! register_map_mmio32 {
     {$($arguments:tt)*} => {
-        $crate::internal::register_map!($crate #![bus($crate::Mmio32)] $($arguments)*);
+        $crate::internal::register_map!($crate #![bus($crate::Mmio32Ptr)] $($arguments)*);
     }
 }
 
-/// An alias for [`register_map!`](crate::register_map) with `#![bus(Mmio64)]` at the top.
-/// In other words:
+/// An alias for [`register_map!`](crate::register_map) with
+/// `#![bus(Mmio64Ptr)]` at the top. In other words:
 /// ```
-/// use tock_registers::{register_map_mmio64, Mmio64};
+/// use tock_registers::{register_map_mmio64, Mmio64Ptr};
 /// register_map_mmio64! {
 ///     // Register definitions here
 /// }
 /// ```
 /// is equivalent to:
 /// ```
-/// use tock_registers::{register_map, Mmio64};
+/// use tock_registers::{register_map, Mmio64Ptr};
 /// register_map! {
-///     #![bus(Mmio64)]
+///     #![bus(Mmio64Ptr)]
 ///     // Register definitions here
 /// }
 /// ```
@@ -278,6 +278,6 @@ macro_rules! register_map_mmio32 {
 #[macro_export]
 macro_rules! register_map_mmio64 {
     {$($arguments:tt)*} => {
-        $crate::internal::register_map!($crate #![bus($crate::Mmio64)] $($arguments)*);
+        $crate::internal::register_map!($crate #![bus($crate::Mmio64Ptr)] $($arguments)*);
     }
 }
