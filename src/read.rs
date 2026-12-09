@@ -42,7 +42,7 @@ pub trait Read: Register {
     /// ```rust
     /// # use core::ptr::NonNull;
     /// # use tock_registers::{register_bitfields, register_map_mmio64};
-    /// # use tock_registers::{Mmio64, Read};
+    /// # use tock_registers::{Mmio64Ptr, Read};
     /// register_bitfields![u8,
     ///     EXAMPLEREG [
     ///         TESTFIELD OFFSET(0) NUMBITS(2) [
@@ -56,7 +56,7 @@ pub trait Read: Register {
     /// register_map_mmio64![example: EXAMPLEREG::Register { Read }];
     /// # fn main() {
     /// let mut reg: u8 = 2;
-    /// let mmio = Mmio64::new(NonNull::from(&mut reg).cast());
+    /// let mmio = Mmio64Ptr::new(NonNull::from(&mut reg).cast());
     /// let reg = unsafe { example::Real::new(mmio) };
     ///
     /// match reg.read_as_enum(EXAMPLEREG::TESTFIELD) {

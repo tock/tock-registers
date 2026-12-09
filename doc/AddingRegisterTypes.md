@@ -34,9 +34,9 @@ You should then implement the following traits:
 Note that `Bus::PADDED_SIZE` should be the size of the value type `T` on the
 *target* system, not on the system that we are currently compiling for. That is
 so that offset tests pass when a `register_map!` invocation using the bus is
-compiled for a host system (such as for unit tests). `Mmio32` is a good example
-here: `Bus<usize>::PADDED_SIZE` is a constant 4, even when you compile for a
-64-bit host system.
+compiled for a host system (such as for unit tests). `Mmio32Ptr` is a good
+example here: `Bus<usize>::PADDED_SIZE` is a constant 4, even when you compile
+for a 64-bit host system.
 
 ## Adding new operations
 

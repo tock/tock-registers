@@ -11,9 +11,9 @@
 /// A basic register definition looks like:
 /// ```
 /// # fn main() {}
-/// use tock_registers::{register_map, Mmio32, Read, Write};
+/// use tock_registers::{register_map, Mmio32Ptr, Read, Write};
 /// register_map! {
-///     #[bus(Mmio32)]
+///     #[bus(Mmio32Ptr)]
 ///     ctrl: u8 { Read, Write },
 /// }
 /// ```
@@ -22,14 +22,14 @@
 /// following items:
 /// ```
 /// # fn main() {}
-/// # use tock_registers::{Mmio32, Read, Write};
+/// # use tock_registers::{Mmio32Ptr, Read, Write};
 /// mod ctrl {
 ///     use super::*;
 ///     pub trait Interface: tock_registers::Register<DataType = u8> + Read + Write {}
 ///     pub trait Bus {}
-///     impl Bus for Mmio32 {}
+///     impl Bus for Mmio32Ptr {}
 ///     #[derive(Clone, Copy)]
-///     pub struct Real<B: Bus = Mmio32>(B);
+///     pub struct Real<B: Bus = Mmio32Ptr>(B);
 /// }
 /// ```
 /// Note that many details, such as trait bounds and trait sealing, are omitted for clarity. `Real`
@@ -44,10 +44,11 @@
 /// `doc/UnitTesting.md` in the tock-registers repository for more information.
 ///
 /// # register_map_mmio32 and register_map_mmio64
-/// Instead of writing `#[bus(Mmio32)]` or `#[bus(Mmio64)]` every time you call `register_map!`,
-/// you can use [`register_map_mmio32!`](crate::register_map_mmio32) or
-/// [`register_map_mmio64!`](crate::register_map_mmio64). The rest of the examples on this page
-/// will use `register_map_mmio32` for brevity.
+/// Instead of writing `#[bus(Mmio32Ptr)]` or `#[bus(Mmio64Ptr)]` every time you
+/// call `register_map!`, you can use
+/// [`register_map_mmio32!`](crate::register_map_mmio32) or
+/// [`register_map_mmio64!`](crate::register_map_mmio64). The rest of the
+/// examples on this page will use `register_map_mmio32` for brevity.
 ///
 /// # Bitfield registers
 /// A register's type can be a bitfield:
@@ -107,7 +108,7 @@
 /// the register's address). The generated module looks like:
 /// ```
 /// # fn main() {}
-/// # use tock_registers::{Mmio32, Read, Write};
+/// # use tock_registers::{Mmio32Ptr, Read, Write};
 /// mod uart {
 ///     use super::*;
 ///     pub trait Interface {
@@ -119,7 +120,7 @@
 ///         fn buffer(&self) -> Self::buffer<'_>;
 ///     }
 ///     pub trait Bus {}
-///     impl Bus for Mmio32 {}
+///     impl Bus for Mmio32Ptr {}
 ///     #[derive(Clone, Copy)]
 ///     pub struct Real<B: Bus>(B);
 /// }
@@ -212,14 +213,15 @@
 /// ```
 ///
 /// # Specifying multiple buses
-/// There are some peripherals (such as LiteX peripherals) that support multiple bus types. For
-/// those peripherals, you can specify multiple buses. For example (using Mmio32 and Mmio64 because
-/// tock-registers does not provide the LiteX bus types):
+/// There are some peripherals (such as LiteX peripherals) that support multiple
+/// bus types. For those peripherals, you can specify multiple buses. For
+/// example (using Mmio32Ptr and Mmio64Ptr because tock-registers does not
+/// provide the LiteX bus types):
 /// ```
 /// # fn main() {}
-/// use tock_registers::{register_map, Mmio32, Mmio64, Read, Write};
+/// use tock_registers::{register_map, Mmio32Ptr, Mmio64Ptr, Read, Write};
 /// register_map! {
-///     #[buses(Mmio32, Mmio64)]
+///     #[buses(Mmio32Ptr, Mmio64Ptr)]
 ///     rng {
 ///         0 => ctrl: u8 { Read, Write },
 ///         1 => random_byte: u8 { Read },
@@ -235,9 +237,9 @@
 /// offsets apply to each bus in the order the buses are specified:
 /// ```
 /// # fn main() {}
-/// use tock_registers::{register_map, Mmio32, Mmio64, Read, Write};
+/// use tock_registers::{register_map, Mmio32Ptr, Mmio64Ptr, Read, Write};
 /// register_map! {
-///     #[buses(Mmio32, Mmio64)]
+///     #[buses(Mmio32Ptr, Mmio64Ptr)]
 ///     dma_rng {
 ///         0 => address: usize { Read, Write },
 ///         [4, 8] => length: u32 { Read, Write },
@@ -272,17 +274,17 @@
 ///
 /// ```
 /// # fn main() {}
-/// use tock_registers::{register_map, Mmio32, Mmio64, Read, Write};
+/// use tock_registers::{register_map, Mmio32Ptr, Mmio64Ptr, Read, Write};
 /// register_map! {
 ///     // This inner buses attribute sets the default buses for all declarations in this
 ///     // register_map! call.
-///     #![buses(Mmio32, Mmio64)]
+///     #![buses(Mmio32Ptr, Mmio64Ptr)]
 ///     // Both `button` and `led` support both 32-bit and 64-bit MMIO.
 ///     button: u8 { Read },
 ///     /// You can have outer doc comments per-declaration.
 ///     led: u8 { Read, Write },
 ///     // But `touch` only supports 32-bit MMIO.
-///     #[bus(Mmio32)]
+///     #[bus(Mmio32Ptr)]
 ///     touch: u8 { Read },
 /// }
 /// ```

@@ -3,12 +3,14 @@
 // Copyright Tock Contributors 2026.
 // Copyright Better Bytes 2026.
 
-//! The buses provided by tock-registers (Mmio32/Mmio64 and their nullable variants) implement
-//! BusRead/BusWrite on every platform, including platforms that they don't match. That is a
-//! backwards-compatibility feature that is necessary to make it practical to migrate legacy code
-//! onto [register_map]. However, other buses do NOT need to do that. This example shows how a bus
-//! can support operations on ONLY the target architecture it is meant for, and serves as a test to
-//! make sure that [register_map]'s generated code does not break that functionality.
+//! The buses provided by tock-registers (Mmio32Ptr/Mmio64Ptr and their nullable
+//! variants) implement BusRead/BusWrite on every platform, including platforms
+//! that they don't match. That is a backwards-compatibility feature that is
+//! necessary to make it practical to migrate legacy code onto [register_map].
+//! However, other buses do NOT need to do that. This example shows how a bus
+//! can support operations on ONLY the target architecture it is meant for, and
+//! serves as a test to make sure that [register_map]'s generated code does not
+//! break that functionality.
 
 use core::marker::PhantomData;
 use tock_registers::{Address, Bus, Read, register_map};

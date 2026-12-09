@@ -3,18 +3,21 @@
 // Copyright Tock Contributors 2026.
 // Copyright Better Bytes 2026.
 
-//! This test verifies that the Mmio32Nullable and Mmio64Nullable buses work
-//! correctly. Indirectly, it also verifies that register offsets are calculated
-//! correctly. It is designed to run in Miri on 32-bit and 64-bit targets.
+//! This test verifies that the Mmio32PtrNullable and Mmio64PtrNullable buses
+//! work correctly. Indirectly, it also verifies that register offsets are
+//! calculated correctly. It is designed to run in Miri on 32-bit and 64-bit
+//! targets.
 
 #![no_std]
 
 use core::cell::UnsafeCell;
-use tock_registers::{Mmio32Nullable, Mmio64Nullable, Read, RegisterArray, Write, register_map};
+use tock_registers::{
+    Mmio32PtrNullable, Mmio64PtrNullable, Read, RegisterArray, Write, register_map,
+};
 use {inner_block::Interface as _, outer_block::Interface as _};
 
 register_map! {
-    #![buses(Mmio32Nullable, Mmio64Nullable)]
+    #![buses(Mmio32PtrNullable, Mmio64PtrNullable)]
     // External registers to reference.
     a: u8 { Read, Write },
     b: u16 { Read, Write },
@@ -59,12 +62,12 @@ struct OuterBlock {
 }
 
 #[cfg(target_pointer_width = "32")]
-type Mmio = Mmio32Nullable;
+type MmioPtr = Mmio32PtrNullable;
 #[cfg(target_pointer_width = "64")]
-type Mmio = Mmio64Nullable;
+type MmioPtr = Mmio64PtrNullable;
 
 #[test]
-fn mmio() {
+fn mmio_ptr() {
     let peripheral = UnsafeCell::new(OuterBlock {
         scalar: 1,
         nested: InnerBlock {
@@ -96,7 +99,7 @@ fn mmio() {
         flat_array: [44, 45],
         flat_array_reference: [46, 47],
     });
-    let mmio = Mmio::new(peripheral.get().cast());
+    let mmio = MmioPtr::new(peripheral.get().cast());
     let registers = unsafe { outer_block::Real::new(mmio) };
     // Pointer offset validation: verifies that pointer offsets are correctly calculated through
     // the various field types.
@@ -156,7 +159,7 @@ fn mmio() {
     assert_eq!(registers.flat_array().get(1).unwrap().get(), 45);
     assert_eq!(registers.flat_array_reference().get(0).unwrap().get(), 46);
     assert_eq!(registers.flat_array_reference().get(1).unwrap().get(), 47);
-    // External write: verify Mmio can handle varying register values.
+    // External write: verify MmioPtr can handle varying register values.
     unsafe { (*peripheral.get()).scalar = 48 };
     assert_eq!(registers.scalar().get(), 48);
     // Perform a write.
@@ -166,13 +169,13 @@ fn mmio() {
 }
 
 /// This performs offsetting operations using a base pointer without provenance.
-/// This is an accurate model for real registers (it differs from [mmio] which
-/// uses pointers with provenance to access a stack variable). In Miri, this can
-/// catch UB caused by using offset functions that require the pointers to point
-/// at allocations.
+/// This is an accurate model for real registers (it differs from [mmio_ptr]
+/// which uses pointers with provenance to access a stack variable). In Miri,
+/// this can catch UB caused by using offset functions that require the pointers
+/// to point at allocations.
 #[test]
 fn offset() {
-    let mmio = Mmio::new(core::ptr::null_mut());
+    let mmio = MmioPtr::new(core::ptr::null_mut());
     // Safety: This is not sound, there is not actually an outer_block at this
     // address. But this test never accesses the values, only computes offsets,
     // so it should not trigger UB.
@@ -181,7 +184,7 @@ fn offset() {
     // Calculate the offsets for each register in outer_block.
     registers.scalar();
     registers.overlapped();
-    fn check_inner(inner: inner_block::Real<Mmio>) {
+    fn check_inner(inner: inner_block::Real<MmioPtr>) {
         inner.scalar_definition();
         inner.array_definition().get(0).unwrap().get(0).unwrap();
         inner.array_definition().get(0).unwrap().get(1).unwrap();

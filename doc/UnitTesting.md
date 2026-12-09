@@ -11,7 +11,7 @@ associated test harness one might expect to see in a typical codebase.
 
 Suppose you have hardware RNG peripheral with the following register interface:
 ```rust
-use tock_registers::{register_map_mmio32, Mmio32, Read};
+use tock_registers::{register_map_mmio32, Mmio32Ptr, Read};
 
 register_map_mmio32! {
     /// Registers for a hardware device that generates random numbers.

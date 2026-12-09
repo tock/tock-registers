@@ -17,11 +17,11 @@ use syn::{Attribute, Ident, LitInt, Path, Type, TypePath, Visibility};
 /// Therefore, after `tock_registers::register_map!` is expanded, the full input looks like:
 ///
 /// ```
-/// # use tock_registers::{Mmio32, Read, Write};
+/// # use tock_registers::{Mmio32Ptr, Read, Write};
 /// # fn main() {}
 /// tock_registers::internal::register_map! {
 ///     ::tock_registers             // The prepended $crate
-///     #![buses(Mmio32)]            // Global buses attribute
+///     #![buses(Mmio32Ptr)]         // Global buses attribute
 ///     a: u8 { Read, Write },       // A register defined by primitive type and operation list
 ///     /// Doc comment              // Doc comment that should attach to `b`
 ///     pub b: [a; 2],               // A register array that refers to another definition
@@ -217,10 +217,10 @@ pub enum FieldDef {
 /// must match the number of buses.
 ///
 /// ```
-/// # use tock_registers::{Mmio32, Mmio64, Read, Write};
+/// # use tock_registers::{Mmio32Ptr, Mmio64Ptr, Read, Write};
 /// # fn main() {}
 /// tock_registers::register_map! {
-///     #[buses(Mmio32, Mmio64)]
+///     #[buses(Mmio32Ptr, Mmio64Ptr)]
 ///     foo {
 ///         0 => c: u8 { Read },
 ///       //^ PerBusInt::Single

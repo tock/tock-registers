@@ -95,7 +95,7 @@ pub unsafe trait BusDmaEnable<T>: Bus<T> {
     fn get(self) -> T;
 }
 /// Safety: get() must be correct.
-unsafe impl BusDmaEnable<u8> for tock_registers::Mmio64 {
+unsafe impl BusDmaEnable<u8> for tock_registers::Mmio64Ptr {
     unsafe fn start(self) {
         let ptr = self.address().as_ptr();
         // Safety: We know this is a u8 register that we can write 1 to. This assumes the register
