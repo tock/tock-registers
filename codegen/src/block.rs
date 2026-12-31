@@ -102,8 +102,9 @@ pub fn generate(env: Env, tock_registers: &Path, layout: &Layout, fields: &[Fiel
             let real_name = format_ident!("real_{name}");
             real = quote![#real_name<B>];
             real_per_bus = buses.iter().map(|b| quote![#real_name<#b>]).collect();
-            let bus_trait = quote![#tock_registers::DataTypeBus<#element_type>];
-            bus_bounds.extend(quote![+ #bus_trait]);
+            bus_bounds.extend(
+                quote![+ #tock_registers::Bus<<#element_type as #tock_registers::DataType>::Value>],
+            );
             real_structs.extend(register_definition(
                 tock_registers,
                 field_struct_doc_comment(name),

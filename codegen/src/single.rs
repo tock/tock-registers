@@ -59,8 +59,8 @@ pub fn generate(
     if let Some(operations) = &register.operations {
         element_bound =
             quote![#tock_registers::Register<DataType = #element_type> #(+ #operations)*];
-        bus_bound =
-            quote_spanned![element_type.span()=>#tock_registers::DataTypeBus<#element_type>];
+        bus_bound = quote_spanned![element_type.span()=>
+            #tock_registers::Bus<<#element_type as #tock_registers::DataType>::Value>];
         let struct_name = match is_scalar {
             true => "Real",
             false => "Element",

@@ -106,8 +106,10 @@ fn doc_comments() {
             }
             /// Buses supported by this register block.
             #[allow(clippy::trait_duplication_in_bounds)]
-            pub trait Bus: ::tock_registers::Address + ::tock_registers::DataTypeBus<u8> +
-                ::tock_registers::DataTypeBus<u8> + a::Bus + b::Bus + sealed::Bus
+            pub trait Bus: ::tock_registers::Address +
+                ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value> +
+                ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value> + a::Bus + b::Bus +
+                sealed::Bus
             {
                 const SIZE: usize;
                 const scalar_definition_offset: usize = 0;
@@ -255,7 +257,8 @@ fn doc_comments() {
             for real_scalar_definition<B> {}
             unsafe impl<B: Bus> ::tock_registers::Span for real_scalar_definition<B> {
                 type Address = B;
-                const SIZE: usize = <B as ::tock_registers::DataTypeBus<u8>>::PADDED_SIZE;
+                const SIZE: usize = <B as
+                    ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value>>::PADDED_SIZE;
                 unsafe fn with_addr(address: B) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
@@ -292,7 +295,8 @@ fn doc_comments() {
             for real_array_definition<B> {}
             unsafe impl<B: Bus> ::tock_registers::Span for real_array_definition<B> {
                 type Address = B;
-                const SIZE: usize = <B as ::tock_registers::DataTypeBus<u8>>::PADDED_SIZE;
+                const SIZE: usize = <B as
+                    ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value>>::PADDED_SIZE;
                 unsafe fn with_addr(address: B) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }

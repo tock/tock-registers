@@ -79,9 +79,12 @@ fn offsets() {
             }
             #lengths_comment pub mod lengths {}
             #bus_comment #[allow(clippy::trait_duplication_in_bounds)]
-            pub trait Bus: ::tock_registers::Address + ::tock_registers::DataTypeBus<usize> +
-                ::tock_registers::DataTypeBus<u32> + ::tock_registers::DataTypeBus<u16> +
-                ::tock_registers::DataTypeBus<u32> + ::tock_registers::DataTypeBus<u8> + sealed::Bus
+            pub trait Bus: ::tock_registers::Address +
+                ::tock_registers::Bus<<usize as ::tock_registers::DataType>::Value> +
+                ::tock_registers::Bus<<u32 as ::tock_registers::DataType>::Value> +
+                ::tock_registers::Bus<<u16 as ::tock_registers::DataType>::Value> +
+                ::tock_registers::Bus<<u32 as ::tock_registers::DataType>::Value> +
+                ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value> + sealed::Bus
             {
                 const SIZE: usize;
                 const variable_size_offset: usize = 0;
@@ -212,7 +215,8 @@ fn offsets() {
             impl<B: Bus> ::tock_registers::internal::core::marker::Copy for real_variable_size<B> {}
             unsafe impl<B: Bus> ::tock_registers::Span for real_variable_size<B> {
                 type Address = B;
-                const SIZE: usize = <B as ::tock_registers::DataTypeBus<usize>>::PADDED_SIZE;
+                const SIZE: usize = <B as ::tock_registers::Bus
+                    <<usize as ::tock_registers::DataType>::Value>>::PADDED_SIZE;
                 unsafe fn with_addr(address: B) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
@@ -234,7 +238,8 @@ fn offsets() {
             impl<B: Bus> ::tock_registers::internal::core::marker::Copy for real_size_variable_pos<B> {}
             unsafe impl<B: Bus> ::tock_registers::Span for real_size_variable_pos<B> {
                 type Address = B;
-                const SIZE: usize = <B as ::tock_registers::DataTypeBus<u32>>::PADDED_SIZE;
+                const SIZE: usize = <B as
+                    ::tock_registers::Bus<<u32 as ::tock_registers::DataType>::Value>>::PADDED_SIZE;
                 unsafe fn with_addr(address: B) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
@@ -256,7 +261,8 @@ fn offsets() {
             impl<B: Bus> ::tock_registers::internal::core::marker::Copy for real_aliased<B> {}
             unsafe impl<B: Bus> ::tock_registers::Span for real_aliased<B> {
                 type Address = B;
-                const SIZE: usize = <B as ::tock_registers::DataTypeBus<u16>>::PADDED_SIZE;
+                const SIZE: usize = <B as
+                    ::tock_registers::Bus<<u16 as ::tock_registers::DataType>::Value>>::PADDED_SIZE;
                 unsafe fn with_addr(address: B) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
@@ -277,7 +283,8 @@ fn offsets() {
             for real_fixed_pos<B> {}
             unsafe impl<B: Bus> ::tock_registers::Span for real_fixed_pos<B> {
                 type Address = B;
-                const SIZE: usize = <B as ::tock_registers::DataTypeBus<u32>>::PADDED_SIZE;
+                const SIZE: usize = <B as
+                    ::tock_registers::Bus<<u32 as ::tock_registers::DataType>::Value>>::PADDED_SIZE;
                 unsafe fn with_addr(address: B) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
@@ -300,7 +307,8 @@ fn offsets() {
             for real_padded_pos<B> {}
             unsafe impl<B: Bus> ::tock_registers::Span for real_padded_pos<B> {
                 type Address = B;
-                const SIZE: usize = <B as ::tock_registers::DataTypeBus<u8>>::PADDED_SIZE;
+                const SIZE: usize = <B as
+                    ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value>>::PADDED_SIZE;
                 unsafe fn with_addr(address: B) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }

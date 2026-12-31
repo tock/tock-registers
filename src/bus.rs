@@ -23,7 +23,6 @@
 //! trait. In addition, address types should implement [`Bus<T>`] for every value type `T` that
 //! they support.
 
-use crate::DataType;
 use core::marker::PhantomData;
 
 /// Trait for addresses that can be offset without changing their type. See the module-level docs
@@ -79,20 +78,6 @@ pub unsafe trait Span: Copy {
     /// Type of this register with its bus wrapped in BorrowedBus.
     type Borrowed<'b>: Span<Address = BorrowedBus<'b, Self::Address>>;
 }
-
-/// An alias for `Bus<D::Value>`. Used so you don't have to write
-/// `BusValue<<T as DataType>::Value>` (this simplifies the generated code quite a bit).
-///
-/// # Safety
-/// PADDED_SIZE must be correct, as the generated code relies on PADDED_SIZE to calculate register
-/// offsets.
-pub unsafe trait DataTypeBus<D: DataType>: Bus<D::Value> {
-    /// Alias for Bus::PADDED_SIZE.
-    // Safety: Bus' safety condition is that Bus::PADDED_SIZE is correct.
-    const PADDED_SIZE: usize = <Self as Bus<D::Value>>::PADDED_SIZE;
-}
-// Safety: The provided value for PADDED_SIZE is correct.
-unsafe impl<D: DataType, T: Bus<D::Value>> DataTypeBus<D> for T {}
 
 /// A Bus that has a lifetime attached with it. Returned by [`RegisterSender::borrow`].
 #[derive(Clone, Copy)]

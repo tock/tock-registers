@@ -34,7 +34,7 @@ fn scalar_definition_example() {
                 // However, we have to get those trait names from the operations' macros, and you
                 // cannot invoke macros from bounds list, so it is difficult to implement that
                 // bound. So we only generate the Bus<> bound, as it is the only necessary bound.
-                ::tock_registers::DataTypeBus<u8>
+                ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value>
                 + sealed::Bus {}
             impl Bus for Mmio32 {}
             impl Bus for Mmio64 {}
@@ -58,7 +58,8 @@ fn scalar_definition_example() {
             impl<B: Bus> ::tock_registers::internal::core::marker::Copy for Real<B> {}
             unsafe impl<B: Bus> ::tock_registers::Span for Real<B> {
                 type Address = B;
-                const SIZE: usize = <B as ::tock_registers::DataTypeBus<u8>>::PADDED_SIZE;
+                const SIZE: usize = <B as
+                    ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value>>::PADDED_SIZE;
                 unsafe fn with_addr(address: B) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
@@ -135,7 +136,8 @@ fn generic_operation() {
             #![allow(dead_code)] use super::*;
             #interface_comment
             pub trait Interface: ::tock_registers::Register<DataType = u8> + Dance<Waltz> {}
-            #bus_comment pub trait Bus: ::tock_registers::DataTypeBus<u8> + sealed::Bus {}
+            #bus_comment pub trait Bus:
+                ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value> + sealed::Bus {}
             impl Bus for Mmio32 {}
             impl sealed::Bus for Mmio32 {}
             impl<B: Bus> Bus for ::tock_registers::BorrowedBus<'_, B> {}
@@ -153,7 +155,8 @@ fn generic_operation() {
             impl<B: Bus> ::tock_registers::internal::core::marker::Copy for Real<B> {}
             unsafe impl<B: Bus> ::tock_registers::Span for Real<B> {
                 type Address = B;
-                const SIZE: usize = <B as ::tock_registers::DataTypeBus<u8>>::PADDED_SIZE;
+                const SIZE: usize = <B as
+                    ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value>>::PADDED_SIZE;
                 unsafe fn with_addr(address: B) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
