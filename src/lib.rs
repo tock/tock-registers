@@ -73,7 +73,7 @@ pub use array::{RealRegisterArray, RegisterArray};
 #[cfg(feature = "register_types")]
 mod bus;
 #[cfg(feature = "register_types")]
-pub use bus::{Address, BorrowedBus, Bus, DataTypeBus, RegisterSender, Span};
+pub use bus::{Address, BorrowedBus, Bus, RegisterSender, Span};
 
 mod data_type;
 pub use data_type::{DataType, Register};

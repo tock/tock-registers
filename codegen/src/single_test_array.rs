@@ -33,7 +33,8 @@ fn flat_array_definition_example() {
             // For flat arrays, Len does not need to be generic.
             pub enum Len {}
             impl ::tock_registers::array::Len for Len { const LEN: usize = 2; }
-            #bus_comment pub trait Bus: ::tock_registers::DataTypeBus<u8> + sealed::Bus {}
+            #bus_comment pub trait Bus:
+                ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value> + sealed::Bus {}
             impl Bus for Mmio32 {}
             impl Bus for Mmio64 {}
             impl sealed::Bus for Mmio32 {}
@@ -53,7 +54,8 @@ fn flat_array_definition_example() {
             impl<B: Bus> ::tock_registers::internal::core::marker::Copy for Element<B> {}
             unsafe impl<B: Bus> ::tock_registers::Span for Element<B> {
                 type Address = B;
-                const SIZE: usize = <B as ::tock_registers::DataTypeBus<u8>>::PADDED_SIZE;
+                const SIZE: usize = <B as
+                    ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value>>::PADDED_SIZE;
                 unsafe fn with_addr(address: B) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
@@ -104,7 +106,8 @@ fn nested_array_definition_example() {
             pub enum Len<const N: usize> {}
             impl ::tock_registers::array::Len for Len<0usize> { const LEN: usize = 2; }
             impl ::tock_registers::array::Len for Len<1usize> { const LEN: usize = 3; }
-            #bus_comment pub trait Bus: ::tock_registers::DataTypeBus<u8> + sealed::Bus {}
+            #bus_comment pub trait Bus:
+                ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value> + sealed::Bus {}
             impl Bus for Mmio32 {}
             impl Bus for Mmio64 {}
             impl sealed::Bus for Mmio32 {}
@@ -124,7 +127,8 @@ fn nested_array_definition_example() {
             impl<B: Bus> ::tock_registers::internal::core::marker::Copy for Element<B> {}
             unsafe impl<B: Bus> ::tock_registers::Span for Element<B> {
                 type Address = B;
-                const SIZE: usize = <B as ::tock_registers::DataTypeBus<u8>>::PADDED_SIZE;
+                const SIZE: usize = <B as
+                    ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value>>::PADDED_SIZE;
                 unsafe fn with_addr(address: B) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
