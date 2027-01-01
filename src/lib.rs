@@ -73,7 +73,7 @@ pub use array::{RealRegisterArray, RegisterArray};
 #[cfg(feature = "register_types")]
 mod bus;
 #[cfg(feature = "register_types")]
-pub use bus::{Address, BorrowedBus, Bus, RegisterSender, Span};
+pub use bus::{Address, BorrowedAddress, Bus, RegisterSender, Span};
 
 mod data_type;
 pub use data_type::{DataType, Register};
@@ -97,17 +97,17 @@ mod map;
 #[cfg(feature = "register_types")]
 mod mmio;
 #[cfg(feature = "register_types")]
-pub use mmio::{Mmio32Ptr, Mmio32PtrNullable, Mmio64Ptr, Mmio64PtrNullable};
+pub use mmio::{Mmio32, Mmio32Ptr, Mmio32PtrNullable, Mmio64, Mmio64Ptr, Mmio64PtrNullable};
 mod mmio_tests;
 
 mod read;
 #[cfg(feature = "register_types")]
-pub use read::BusRead;
+pub use read::AddressRead;
 pub use read::Read;
 
 mod write;
 #[cfg(feature = "register_types")]
-pub use write::BusWrite;
+pub use write::AddressWrite;
 pub use write::Write;
 
 use core::fmt::Debug;

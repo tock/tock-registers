@@ -106,8 +106,7 @@ fn doc_comments() {
             }
             /// Buses supported by this register block.
             #[allow(clippy::trait_duplication_in_bounds)]
-            pub trait Bus: ::tock_registers::Address +
-                ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value> +
+            pub trait Bus: ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value> +
                 ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value> + a::Bus + b::Bus +
                 sealed::Bus
             {
@@ -125,10 +124,6 @@ fn doc_comments() {
                 const SIZE: usize = 8 + <Mmio64 as b::Bus>::SIZE * 2 * 3;
             }
             impl sealed::Bus for Mmio64 {}
-            impl<B: Bus> Bus for ::tock_registers::BorrowedBus<'_, B> {
-                const SIZE: usize = <B as Bus>::SIZE;
-            }
-            impl<B: Bus> sealed::Bus for ::tock_registers::BorrowedBus<'_, B> {}
             const _: () = {
                 assert!(0 == ::tock_registers::internal::core::convert::identity(0),
                     "offset mismatch for bus Mmio32");
@@ -153,15 +148,15 @@ fn doc_comments() {
             };
             mod sealed { pub trait Bus {} }
             /// Struct implementing [Interface] for use with the real hardware.
-            #[derive(Clone)] pub struct Real<B: Bus> {
-                address: B,
+            #[derive(Clone)] pub struct Real<A: ::tock_registers::Address<Bus: Bus>> {
+                address: A,
                 _phantom: ::tock_registers::internal::RealPhantom,
             }
-            impl<B: Bus> Real<B> {
+            impl<A: ::tock_registers::Address<Bus: Bus>> Real<A> {
                 /// Constructs an accessor for this register or register block.
                 /// # Safety
                 /// 1. `address` must point to register(s) on the bus corresponding to
-                ///    `B`.
+                ///    `A::Bus`.
                 /// 2. The register(s)' definition (as provided to the
                 ///    `tock_registers::register_map!` macro) must correctly
                 ///    describe the pointed-to register(s).
@@ -169,71 +164,73 @@ fn doc_comments() {
                 ///    causes data races. The exact requirements depend on the hardware,
                 ///    but it's usually best to access a register from only one thread
                 ///    at a time.
-                pub const unsafe fn new(address: B) -> Self {
+                pub const unsafe fn new(address: A) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
             }
-            impl<B: Bus> ::tock_registers::internal::core::marker::Copy for Real<B> {}
-            impl<B: Bus> Interface for Real<B>
+            impl<A: ::tock_registers::Address<Bus: Bus>>
+                ::tock_registers::internal::core::marker::Copy for Real<A> {}
+            impl<A: ::tock_registers::Address<Bus: Bus>> Interface for Real<A>
             where
-                real_scalar_definition<B>: ::tock_registers::Register<DataType = u8> + Read + Write,
-                real_array_definition<B>: ::tock_registers::Register<DataType = u8> + Read + Write,
-                a::Real<B>: a::Interface,
-                b::Real<B>: b::Interface,
+                real_scalar_definition<A>: ::tock_registers::Register<DataType = u8> + Read + Write,
+                real_array_definition<A>: ::tock_registers::Register<DataType = u8> + Read + Write,
+                a::Real<A>: a::Interface,
+                b::Real<A>: b::Interface,
             {
-                type scalar_definition<'s> = real_scalar_definition<B> where Self: 's;
+                type scalar_definition<'s> = real_scalar_definition<A> where Self: 's;
                 fn scalar_definition(&self) -> Self::scalar_definition<'_> {
                     unsafe {
                         Self::scalar_definition::new(
-                            self.address.byte_add(<B as Bus>::scalar_definition_offset))
+                            self.address.byte_add(<A::Bus as Bus>::scalar_definition_offset))
                     }
                 }
                 type array_definition<'s> = ::tock_registers::RealRegisterArray<
-                    ::tock_registers::RealRegisterArray<real_array_definition<B>,
+                    ::tock_registers::RealRegisterArray<real_array_definition<A>,
                     lengths::array_definition<0usize> >, lengths::array_definition<1usize> >
                     where Self: 's;
                 fn array_definition(&self) -> Self::array_definition<'_> {
                     unsafe {
                         Self::array_definition::new(
-                            self.address.byte_add(<B as Bus>::array_definition_offset))
+                            self.address.byte_add(<A::Bus as Bus>::array_definition_offset))
                     }
                 }
-                type scalar_reference<'s> = a::Real<B> where Self: 's;
+                type scalar_reference<'s> = a::Real<A> where Self: 's;
                 fn scalar_reference(&self) -> Self::scalar_reference<'_> {
                     unsafe {
                         Self::scalar_reference::new(
-                            self.address.byte_add(<B as Bus>::scalar_reference_offset))
+                            self.address.byte_add(<A::Bus as Bus>::scalar_reference_offset))
                     }
                 }
                 type array_reference<'s> = ::tock_registers::RealRegisterArray<
-                    ::tock_registers::RealRegisterArray<b::Real<B>, lengths::array_reference<0usize>
+                    ::tock_registers::RealRegisterArray<b::Real<A>, lengths::array_reference<0usize>
                     >, lengths::array_reference<1usize> > where Self: 's;
                 fn array_reference(&self) -> Self::array_reference<'_> {
                     unsafe {
                         Self::array_reference::new(
-                            self.address.byte_add(<B as Bus>::array_reference_offset))
+                            self.address.byte_add(<A::Bus as Bus>::array_reference_offset))
                     }
                 }
             }
-            unsafe impl<B: Bus> ::tock_registers::Span for Real<B> {
-                type Address = B;
-                const SIZE: usize = <B as Bus>::SIZE;
-                unsafe fn with_addr(address: B) -> Self {
+            unsafe impl<A: ::tock_registers::Address<Bus: Bus>> ::tock_registers::Span for Real<A> {
+                type Address = A;
+                const SIZE: usize = <A::Bus as Bus>::SIZE;
+                unsafe fn with_addr(address: A) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
-                type Borrowed<'b> = Real<::tock_registers::BorrowedBus<'b, B>>;
+                type Borrowed<'a> = Real<::tock_registers::BorrowedAddress<'a, A>>;
             }
             #[doc =
                 "Struct that provides access to the `scalar_definition` register on real hardware."]
-            #[derive(Clone)] pub struct real_scalar_definition<B: Bus> {
-                address: B,
+            #[derive(Clone)]
+            pub struct real_scalar_definition<A: ::tock_registers::Address<Bus: Bus>> {
+                address: A,
                 _phantom: ::tock_registers::internal::RealPhantom,
             }
-            impl<B: Bus> real_scalar_definition<B> {
+            impl<A: ::tock_registers::Address<Bus: Bus>> real_scalar_definition<A> {
                 /// Constructs an accessor for this register or register block.
                 /// # Safety
                 /// 1. `address` must point to register(s) on the bus corresponding to
-                ///    `B`.
+                ///    `A::Bus`.
                 /// 2. The register(s)' definition (as provided to the
                 ///    `tock_registers::register_map!` macro) must correctly
                 ///    describe the pointed-to register(s).
@@ -241,37 +238,39 @@ fn doc_comments() {
                 ///    causes data races. The exact requirements depend on the hardware,
                 ///    but it's usually best to access a register from only one thread
                 ///    at a time.
-                pub const unsafe fn new(address: B) -> Self {
+                pub const unsafe fn new(address: A) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
             }
-            impl<B: Bus> ::tock_registers::internal::core::marker::Copy
-            for real_scalar_definition<B> {}
-            unsafe impl<B: Bus> ::tock_registers::Span for real_scalar_definition<B> {
-                type Address = B;
-                const SIZE: usize = <B as
+            impl<A: ::tock_registers::Address<Bus: Bus>>
+                ::tock_registers::internal::core::marker::Copy for real_scalar_definition<A> {}
+            unsafe impl<A: ::tock_registers::Address<Bus: Bus>> ::tock_registers::Span
+                for real_scalar_definition<A> {
+                type Address = A;
+                const SIZE: usize = <A::Bus as
                     ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value>>::PADDED_SIZE;
-                unsafe fn with_addr(address: B) -> Self {
+                unsafe fn with_addr(address: A) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
-                type Borrowed<'b> = real_scalar_definition<::tock_registers::BorrowedBus<'b, B>>;
+                type Borrowed<'a> =
+                    real_scalar_definition<::tock_registers::BorrowedAddress<'a, A>>;
             }
-            impl<B: Bus> ::tock_registers::Register for real_scalar_definition<B> {
-                type DataType = u8;
-            }
+            impl<A: ::tock_registers::Address<Bus: Bus>> ::tock_registers::Register
+                for real_scalar_definition<A> { type DataType = u8; }
             Read!(real_impl, real_scalar_definition, u8,,);
             Write!(real_impl, real_scalar_definition, u8,,);
             #[doc =
                 "Struct that provides access to the `array_definition` register on real hardware."]
-            #[derive(Clone)] pub struct real_array_definition<B: Bus> {
-                address: B,
+            #[derive(Clone)]
+            pub struct real_array_definition<A: ::tock_registers::Address<Bus: Bus>> {
+                address: A,
                 _phantom: ::tock_registers::internal::RealPhantom,
             }
-            impl<B: Bus> real_array_definition<B> {
+            impl<A: ::tock_registers::Address<Bus: Bus>> real_array_definition<A> {
                 /// Constructs an accessor for this register or register block.
                 /// # Safety
                 /// 1. `address` must point to register(s) on the bus corresponding to
-                ///    `B`.
+                ///    `A::Bus`.
                 /// 2. The register(s)' definition (as provided to the
                 ///    `tock_registers::register_map!` macro) must correctly
                 ///    describe the pointed-to register(s).
@@ -279,24 +278,24 @@ fn doc_comments() {
                 ///    causes data races. The exact requirements depend on the hardware,
                 ///    but it's usually best to access a register from only one thread
                 ///    at a time.
-                pub const unsafe fn new(address: B) -> Self {
+                pub const unsafe fn new(address: A) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
             }
-            impl<B: Bus> ::tock_registers::internal::core::marker::Copy
-            for real_array_definition<B> {}
-            unsafe impl<B: Bus> ::tock_registers::Span for real_array_definition<B> {
-                type Address = B;
-                const SIZE: usize = <B as
+            impl<A: ::tock_registers::Address<Bus: Bus>>
+                ::tock_registers::internal::core::marker::Copy for real_array_definition<A> {}
+            unsafe impl<A: ::tock_registers::Address<Bus: Bus>> ::tock_registers::Span
+                for real_array_definition<A> {
+                type Address = A;
+                const SIZE: usize = <A::Bus as
                     ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value>>::PADDED_SIZE;
-                unsafe fn with_addr(address: B) -> Self {
+                unsafe fn with_addr(address: A) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
-                type Borrowed<'b> = real_array_definition<::tock_registers::BorrowedBus<'b, B>>;
+                type Borrowed<'a> = real_array_definition<::tock_registers::BorrowedAddress<'a, A>>;
             }
-            impl<B: Bus> ::tock_registers::Register for real_array_definition<B> {
-                type DataType = u8;
-            }
+            impl<A: ::tock_registers::Address<Bus: Bus>> ::tock_registers::Register
+                for real_array_definition<A> { type DataType = u8; }
             Read!(real_impl, real_array_definition, u8,,);
             Write!(real_impl, real_array_definition, u8,,);
         }

@@ -6,7 +6,7 @@
 use crate::debug::{RegisterDebugInfo, RegisterDebugValue};
 use crate::fields::{Field, FieldValue, TryFromValue};
 #[cfg(feature = "register_types")]
-use crate::{Address, BorrowedBus, Bus};
+use crate::{Address, BorrowedAddress, Bus};
 use crate::{DataType, LocalRegisterCopy, Register, UIntLike};
 use core::marker::PhantomData;
 
@@ -168,23 +168,24 @@ pub trait Read: Register {
     }
 }
 
-/// A Bus that implements `BusRead<T>` can support Read implementations with DataType T. Other
-/// crates (e.g. LiteX registers) can implement this on their own buses so that Read works with
-/// them as well.
+/// An Address that can support Read implementations with DataType `T`.
+///
+/// Other crates (e.g. LiteX registers) can implement this on their own
+/// addresses so that Read works with them as well.
 #[cfg(feature = "register_types")]
-pub trait BusRead<T>: Bus<T> {
+pub trait AddressRead<T>: Address<Bus: Bus<T>> {
     /// # Safety
-    /// There must be a readable register of type T at `pointer`, and if the register itself has
+    /// There must be a readable register of type T at `self`, and if the register itself has
     /// safety invariants the caller must satisfy those. The caller is responsible for avoiding
     /// data races.
     unsafe fn read(self) -> T;
 }
 
 #[cfg(feature = "register_types")]
-impl<T, A: Address + BusRead<T>> BusRead<T> for BorrowedBus<'_, A> {
+impl<T, A: AddressRead<T>> AddressRead<T> for BorrowedAddress<'_, A> {
     unsafe fn read(self) -> T {
-        // Safety: We are the same Bus as A, so the caller has already satisfied all the
-        // requirements of read.
+        // Safety: We are the same Address as A, so the caller has already
+        // satisfied all the requirements of read.
         unsafe { self.address().read() }
     }
 }
@@ -199,11 +200,11 @@ macro_rules! Read {
     // compatibility: it allows the procedural macro to pass additional arguments in the future
     // without breaking compatibility with this implementation of Read!.
     (real_impl, $name:ident, $datatype:ty, $($rest:tt)*) => {
-        impl<B: Bus + $crate::BusRead<<$datatype as $crate::DataType>::Value>> $crate::Read
-            for $name<B>
+        impl<A: $crate::Address<Bus: Bus> +
+            $crate::AddressRead<<$datatype as $crate::DataType>::Value>> $crate::Read for $name<A>
         {
             fn get(self) -> <$datatype as $crate::DataType>::Value {
-                // Safety: The caller assured this register accessor points at a register on bus B
+                // Safety: The caller assured this register accessor points at a register on A::Bus
                 // with value type $datatype::Value that is safe to read. The code that constructed
                 // `self` guaranteed that they would avoid data races (precondition of Self::new).
                 unsafe { self.address.read() }

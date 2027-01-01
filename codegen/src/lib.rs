@@ -81,7 +81,6 @@ pub enum Env {
 fn register_definition(
     tock_registers: &Path,
     docs: TokenStream,
-    bus_default: &TokenStream,
     struct_name: &Ident,
     register: &RegisterSpec,
     operations: &[Path],
@@ -96,27 +95,29 @@ fn register_definition(
         op_macros.push(path);
     }
     quote! {
-        #docs #[derive(Clone)] pub struct #struct_name<B: Bus #bus_default> {
-            address: B,
+        #docs #[derive(Clone)] pub struct #struct_name<A: #tock_registers::Address<Bus: Bus>> {
+            address: A,
             _phantom: #tock_registers::internal::RealPhantom,
         }
-        impl<B: Bus> #struct_name<B> {
-            #new_comment pub const unsafe fn new(address: B) -> Self {
+        impl<A: #tock_registers::Address<Bus: Bus>> #struct_name<A> {
+            #new_comment pub const unsafe fn new(address: A) -> Self {
                 Self { address, _phantom: #tock_registers::internal::RealPhantom::new() }
             }
         }
-        impl<B: Bus> #tock_registers::internal::core::marker::Copy for #struct_name<B> {}
+        impl<A: #tock_registers::Address<Bus: Bus>>
+            #tock_registers::internal::core::marker::Copy for #struct_name<A> {}
         // Safety: Bus' safety invariant requires PADDED_SIZE to be correct.
-        unsafe impl<B: Bus> #tock_registers::Span for #struct_name<B> {
-            type Address = B;
-            const SIZE: usize = <B as #tock_registers::Bus
+        unsafe impl<A: #tock_registers::Address<Bus: Bus>> #tock_registers::Span for #struct_name<A>
+        {
+            type Address = A;
+            const SIZE: usize = <A::Bus as #tock_registers::Bus
                 <<#element_type as #tock_registers::DataType>::Value>>::PADDED_SIZE;
-            unsafe fn with_addr(address: B) -> Self {
+            unsafe fn with_addr(address: A) -> Self {
                 Self { address, _phantom: #tock_registers::internal::RealPhantom::new()  }
             }
-            type Borrowed<'b> = #struct_name<#tock_registers::BorrowedBus<'b, B>>;
+            type Borrowed<'a> = #struct_name<#tock_registers::BorrowedAddress<'a, A>>;
         }
-        impl<B: Bus> #tock_registers::Register for #struct_name<B> {
+        impl<A: #tock_registers::Address<Bus: Bus>> #tock_registers::Register for #struct_name<A> {
             type DataType = #element_type;
         }
         #(#op_macros!(real_impl, #struct_name, #element_type, #op_generics,);)*
@@ -129,7 +130,7 @@ fn new_doc_comment() -> TokenStream {
         /// Constructs an accessor for this register or register block.
         /// # Safety
         /// 1. `address` must point to register(s) on the bus corresponding to
-        ///    `B`.
+        ///    `A::Bus`.
         /// 2. The register(s)' definition (as provided to the
         ///    `tock_registers::register_map!` macro) must correctly
         ///    describe the pointed-to register(s).

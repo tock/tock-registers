@@ -4,7 +4,7 @@
 // Copyright Better Bytes 2026.
 
 #[cfg(feature = "register_types")]
-use crate::{Address, BorrowedBus, Bus};
+use crate::{Address, BorrowedAddress, Bus};
 use crate::{DataType, LocalRegisterCopy, Read, Register, UIntLike, fields::FieldValue};
 
 /// A register that can be written.
@@ -59,23 +59,24 @@ pub trait Write: Register {
     }
 }
 
-/// A Bus that implements `BusWrite<T>` can support Write implementations with DataType T. Other
-/// crates (e.g. LiteX registers) can implement this on their own buses so that Write works with
-/// them as well.
+/// An Address that can support Write implementations with DataType `T`.
+///
+/// Other crates (e.g. LiteX registers) can implement this on their own
+/// addresses so that Write works with them as well.
 #[cfg(feature = "register_types")]
-pub trait BusWrite<T>: Bus<T> {
+pub trait AddressWrite<T>: Address<Bus: Bus<T>> {
     /// # Safety
-    /// There must be a writable register of type T at `pointer`, and if the register itself has
-    /// safety invariants the caller must satisfy those. The caller is responsible for avoiding
-    /// data races.
+    /// There must be a writable register of type T at `self`, and if the
+    /// register itself has safety invariants the caller must satisfy those. The
+    /// caller is responsible for avoiding data races.
     unsafe fn write(self, value: T);
 }
 
 #[cfg(feature = "register_types")]
-impl<T, A: Address + BusWrite<T>> BusWrite<T> for BorrowedBus<'_, A> {
+impl<T, A: AddressWrite<T>> AddressWrite<T> for BorrowedAddress<'_, A> {
     unsafe fn write(self, value: T) {
-        // Safety: We are the same Bus as A, so the caller has already satisfied all the
-        // requirements of write.
+        // Safety: We are the same Address as A, so the caller has already
+        // satisfied all the requirements of write.
         unsafe { self.address().write(value) }
     }
 }
@@ -90,14 +91,16 @@ macro_rules! Write {
     // compatibility: it allows the procedural macro to pass additional arguments in the future
     // without breaking compatibility with this implementation of Write!.
     (real_impl, $name:ident, $datatype:ty, $($rest:tt)*) => {
-        impl<B: Bus + $crate::BusWrite<<$datatype as $crate::DataType>::Value>> $crate::Write
-            for $name<B>
+        impl<
+            A: $crate::Address<Bus: Bus>
+                + $crate::AddressWrite<<$datatype as $crate::DataType>::Value>,
+        > $crate::Write for $name<A>
         {
             fn set(self, value: <$datatype as $crate::DataType>::Value) {
-                // Safety: The caller assured this register accessor points at a register on bus B
-                // with value type $datatype::Value that is safe to write. The code that
-                // constructed `self` guaranteed that they would avoid data races (precondition of
-                // Self::new).
+                // Safety: The caller assured this register accessor points at a
+                // register on A::Bus with value type $datatype::Value that is
+                // safe to write. The code that constructed `self` guaranteed
+                // that they would avoid data races (precondition of Self::new).
                 unsafe { self.address.write(value) }
             }
         }

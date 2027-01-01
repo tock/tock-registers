@@ -12,7 +12,7 @@ use quote::quote;
 fn empty() {
     let input = quote! {
         ::tock_registers
-        #[bus(Mmio32)]
+        #[buses(Mmio32)]
         pub foo {}
     };
     let interface_comment = interface_doc_comment();
@@ -28,35 +28,30 @@ fn empty() {
                 Interface for T {}
             #lengths_comment pub mod lengths {}
             #bus_comment #[allow(clippy::trait_duplication_in_bounds)]
-            pub trait Bus: ::tock_registers::Address + sealed::Bus {
-                const SIZE: usize;
-            }
+            pub trait Bus: sealed::Bus { const SIZE: usize; }
             impl Bus for Mmio32 { const SIZE: usize = 0; }
             impl sealed::Bus for Mmio32 {}
-            impl<B: Bus> Bus for ::tock_registers::BorrowedBus<'_, B> {
-                const SIZE: usize = <B as Bus>::SIZE;
-            }
-            impl<B: Bus> sealed::Bus for ::tock_registers::BorrowedBus<'_, B> {}
             const _: () = {};
             mod sealed { pub trait Bus {} }
-            #real_comment #[derive(Clone)] pub struct Real<B: Bus = Mmio32> {
-                address: B,
+            #real_comment #[derive(Clone)] pub struct Real<A: ::tock_registers::Address<Bus: Bus>> {
+                address: A,
                 _phantom: ::tock_registers::internal::RealPhantom,
             }
-            impl<B: Bus> Real<B> {
-                #new_comment pub const unsafe fn new(address: B) -> Self {
+            impl<A: ::tock_registers::Address<Bus: Bus>> Real<A> {
+                #new_comment pub const unsafe fn new(address: A) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
             }
-            impl<B: Bus> ::tock_registers::internal::core::marker::Copy for Real<B> {}
-            impl<B: Bus> Interface for Real<B> where {}
-            unsafe impl<B: Bus> ::tock_registers::Span for Real<B> {
-                type Address = B;
-                const SIZE: usize = <B as Bus>::SIZE;
-                unsafe fn with_addr(address: B) -> Self {
+            impl<A: ::tock_registers::Address<Bus: Bus>>
+                ::tock_registers::internal::core::marker::Copy for Real<A> {}
+            impl<A: ::tock_registers::Address<Bus: Bus>> Interface for Real<A> where {}
+            unsafe impl<A: ::tock_registers::Address<Bus: Bus>> ::tock_registers::Span for Real<A> {
+                type Address = A;
+                const SIZE: usize = <A::Bus as Bus>::SIZE;
+                unsafe fn with_addr(address: A) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
-                type Borrowed<'b> = Real<::tock_registers::BorrowedBus<'b, B>>;
+                type Borrowed<'a> = Real<::tock_registers::BorrowedAddress<'a, A>>;
             }
         }
     };

@@ -35,19 +35,17 @@ fn scalar_definition() {
             impl Bus for Mmio64 {}
             impl sealed::Bus for Mmio32 {}
             impl sealed::Bus for Mmio64 {}
-            impl<B: Bus> Bus for ::tock_registers::BorrowedBus<'_, B> {}
-            impl<B: Bus> sealed::Bus for ::tock_registers::BorrowedBus<'_, B> {}
             mod sealed { pub trait Bus {} }
             /// Struct that implements [Interface] for use with the real hardware.
-            #[derive(Clone)] pub struct Real<B: Bus> {
-                address: B,
+            #[derive(Clone)] pub struct Real<A: ::tock_registers::Address<Bus: Bus>> {
+                address: A,
                 _phantom: ::tock_registers::internal::RealPhantom,
             }
-            impl<B: Bus> Real<B> {
+            impl<A: ::tock_registers::Address<Bus: Bus>> Real<A> {
                 /// Constructs an accessor for this register or register block.
                 /// # Safety
                 /// 1. `address` must point to register(s) on the bus corresponding to
-                ///    `B`.
+                ///    `A::Bus`.
                 /// 2. The register(s)' definition (as provided to the
                 ///    `tock_registers::register_map!` macro) must correctly
                 ///    describe the pointed-to register(s).
@@ -55,24 +53,26 @@ fn scalar_definition() {
                 ///    causes data races. The exact requirements depend on the hardware,
                 ///    but it's usually best to access a register from only one thread
                 ///    at a time.
-                pub const unsafe fn new(address: B) -> Self {
+                pub const unsafe fn new(address: A) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
             }
-            impl<B: Bus> ::tock_registers::internal::core::marker::Copy for Real<B> {}
-            unsafe impl<B: Bus> ::tock_registers::Span for Real<B> {
-                type Address = B;
-                const SIZE: usize = <B as
+            impl<A: ::tock_registers::Address<Bus: Bus>>
+                ::tock_registers::internal::core::marker::Copy for Real<A> {}
+            unsafe impl<A: ::tock_registers::Address<Bus: Bus>> ::tock_registers::Span for Real<A> {
+                type Address = A;
+                const SIZE: usize = <A::Bus as
                     ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value>>::PADDED_SIZE;
-                unsafe fn with_addr(address: B) -> Self {
+                unsafe fn with_addr(address: A) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
-                type Borrowed<'b> = Real<::tock_registers::BorrowedBus<'b, B>>;
+                type Borrowed<'a> = Real<::tock_registers::BorrowedAddress<'a, A>>;
             }
-            impl<B: Bus> ::tock_registers::Register for Real<B> { type DataType = u8; }
+            impl<A: ::tock_registers::Address<Bus: Bus>> ::tock_registers::Register for Real<A>
+                { type DataType = u8; }
             Read!(real_impl, Real, u8,,);
             Write!(real_impl, Real, u8,,);
-            impl<B: Bus> Interface for Real<B> where
+            impl<A: ::tock_registers::Address<Bus: Bus>> Interface for Real<A> where
                 Self: ::tock_registers::Register<DataType = u8> + Read + Write {}
         }
     };
@@ -106,21 +106,19 @@ fn array_definition() {
             impl Bus for Mmio64 {}
             impl sealed::Bus for Mmio32 {}
             impl sealed::Bus for Mmio64 {}
-            impl<B: Bus> Bus for ::tock_registers::BorrowedBus<'_, B> {}
-            impl<B: Bus> sealed::Bus for ::tock_registers::BorrowedBus<'_, B> {}
             mod sealed { pub trait Bus {} }
             /// Implementation of an element of this register array for use with real hardware.
             /// This implements the tock_registers::Register trait as well as any operation traits
             /// specified in the register definition.
-            #[derive(Clone)] pub struct Element<B: Bus> {
-                address: B,
+            #[derive(Clone)] pub struct Element<A: ::tock_registers::Address<Bus: Bus>> {
+                address: A,
                 _phantom: ::tock_registers::internal::RealPhantom,
             }
-            impl<B: Bus> Element<B> {
+            impl<A: ::tock_registers::Address<Bus: Bus>> Element<A> {
                 /// Constructs an accessor for this register or register block.
                 /// # Safety
                 /// 1. `address` must point to register(s) on the bus corresponding to
-                ///    `B`.
+                ///    `A::Bus`.
                 /// 2. The register(s)' definition (as provided to the
                 ///    `tock_registers::register_map!` macro) must correctly
                 ///    describe the pointed-to register(s).
@@ -128,27 +126,30 @@ fn array_definition() {
                 ///    causes data races. The exact requirements depend on the hardware,
                 ///    but it's usually best to access a register from only one thread
                 ///    at a time.
-                pub const unsafe fn new(address: B) -> Self {
+                pub const unsafe fn new(address: A) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
             }
-            impl<B: Bus> ::tock_registers::internal::core::marker::Copy for Element<B> {}
-            unsafe impl<B: Bus> ::tock_registers::Span for Element<B> {
-                type Address = B;
-                const SIZE: usize = <B as
+            impl<A: ::tock_registers::Address<Bus: Bus>>
+                ::tock_registers::internal::core::marker::Copy for Element<A> {}
+            unsafe impl<A: ::tock_registers::Address<Bus: Bus>> ::tock_registers::Span
+                for Element<A> {
+                type Address = A;
+                const SIZE: usize = <A::Bus as
                     ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value>>::PADDED_SIZE;
-                unsafe fn with_addr(address: B) -> Self {
+                unsafe fn with_addr(address: A) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
-                type Borrowed<'b> = Element<::tock_registers::BorrowedBus<'b, B>>;
+                type Borrowed<'a> = Element<::tock_registers::BorrowedAddress<'a, A>>;
             }
-            impl<B: Bus> ::tock_registers::Register for Element<B> { type DataType = u8; }
+            impl<A: ::tock_registers::Address<Bus: Bus>> ::tock_registers::Register for Element<A>
+                { type DataType = u8; }
             Read!(real_impl, Element, u8,,);
             Write!(real_impl, Element, u8,,);
             /// Implementation of [Interface] for use with real hardware.
-            pub type Real<B> = ::tock_registers::RealRegisterArray<Element<B>, Len>;
-            impl<B: Bus> Interface for Real<B> where
-                Element<B>: ::tock_registers::Register<DataType = u8> + Read + Write {}
+            pub type Real<A> = ::tock_registers::RealRegisterArray<Element<A>, Len>;
+            impl<A: ::tock_registers::Address<Bus: Bus>> Interface for Real<A> where
+                Element<A>: ::tock_registers::Register<DataType = u8> + Read + Write {}
         }
     };
     assert_tokens_eq(register_map(input, ProcMacro).unwrap(), expected);
@@ -178,12 +179,11 @@ fn scalar_reference() {
             impl Bus for Mmio64 {}
             impl sealed::Bus for Mmio32 {}
             impl sealed::Bus for Mmio64 {}
-            impl<B: Bus> Bus for ::tock_registers::BorrowedBus<'_, B> {}
-            impl<B: Bus> sealed::Bus for ::tock_registers::BorrowedBus<'_, B> {}
             mod sealed { pub trait Bus {} }
             /// Implementation of [Interface] for use with real hardware.
-            pub type Real<B> = status::Real<B>;
-            impl<B: Bus> Interface for Real<B> where Self: status::Interface {}
+            pub type Real<A> = status::Real<A>;
+            impl<A: ::tock_registers::Address<Bus: Bus>> Interface for Real<A>
+                where Self: status::Interface {}
         }
     };
     assert_tokens_eq(register_map(input, ProcMacro).unwrap(), expected);
@@ -218,13 +218,12 @@ fn array_reference() {
             impl Bus for Mmio64 {}
             impl sealed::Bus for Mmio32 {}
             impl sealed::Bus for Mmio64 {}
-            impl<B: Bus> Bus for ::tock_registers::BorrowedBus<'_, B> {}
-            impl<B: Bus> sealed::Bus for ::tock_registers::BorrowedBus<'_, B> {}
             mod sealed { pub trait Bus {} }
             /// Implementation of [Interface] for use with real hardware.
-            pub type Real<B> = ::tock_registers::RealRegisterArray<
-                ::tock_registers::RealRegisterArray<status::Real<B>, Len<0usize> >, Len<1usize> >;
-            impl<B: Bus> Interface for Real<B> where status::Real<B>: status::Interface {}
+            pub type Real<A> = ::tock_registers::RealRegisterArray<
+                ::tock_registers::RealRegisterArray<status::Real<A>, Len<0usize> >, Len<1usize> >;
+            impl<A: ::tock_registers::Address<Bus: Bus>> Interface for Real<A>
+                where status::Real<A>: status::Interface {}
         }
     };
     assert_tokens_eq(register_map(input, ProcMacro).unwrap(), expected);

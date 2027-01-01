@@ -49,7 +49,7 @@ pub fn generate(
     let bus_comment = bus_doc_comment();
     let bus_bound;
     let mut bus_size;
-    let buses = layout.bus.as_slice();
+    let buses = &layout.buses;
     let element_definition;
     let mut real;
 
@@ -70,18 +70,17 @@ pub fn generate(
         element_definition = register_definition(
             tock_registers,
             struct_doc_comment(is_scalar),
-            &layout.bus.generic_default(),
             &Ident::new(struct_name, Span::call_site()),
             register,
             operations,
         );
-        real = quote![Element<B>];
+        real = quote![Element<A>];
     } else {
         element_bound = quote![#element_type::Interface];
         bus_bound = quote_spanned![element_type.span()=>#element_type::Bus];
         bus_size = quote![<Self as #element_type::Bus>::SIZE];
         element_definition = quote![];
-        real = quote![#element_type::Real<B>];
+        real = quote![#element_type::Real<A>];
     }
     let mut interface_bound = element_bound.clone();
     // match that handles the difference between scalar registers, non-nested array registers, and
@@ -115,14 +114,14 @@ pub fn generate(
         quote![]
     } else {
         let real_alias_comment = real_alias_doc_comment();
-        quote![#real_alias_comment pub type Real<B> = #real;]
+        quote![#real_alias_comment pub type Real<A> = #real;]
     };
     // Match statement that switches on whether this is a scalar register, array definition, or
     // array reference.
     let impl_bound_type = match (is_scalar, is_definition) {
         (true, _) => quote![Self],
-        (false, true) => quote![Element<B>],
-        (false, false) => quote![#element_type::Real<B>],
+        (false, true) => quote![Element<A>],
+        (false, false) => quote![#element_type::Real<A>],
     };
 
     // Step 3: the final quote! call that puts everything together.
@@ -135,12 +134,11 @@ pub fn generate(
             #bus_comment pub trait Bus: #bus_bound + sealed::Bus { const SIZE: usize = #bus_size; }
             #(impl Bus for #buses {})*
             #(impl sealed::Bus for #buses {})*
-            impl<B: Bus> Bus for #tock_registers::BorrowedBus<'_, B> {}
-            impl<B: Bus> sealed::Bus for #tock_registers::BorrowedBus<'_, B> {}
             mod sealed { pub trait Bus {} }
             #element_definition
             #real_alias
-            impl<B: Bus> Interface for Real<B> where #impl_bound_type: #element_bound {}
+            impl<A: #tock_registers::Address<Bus: Bus>> Interface for Real<A>
+                where #impl_bound_type: #element_bound {}
         }
     }
 }
