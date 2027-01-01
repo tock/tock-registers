@@ -8,38 +8,43 @@
 
 use std::fmt::Debug;
 use std::ptr::{NonNull, read_volatile};
-use tock_registers::{Address, Bus, BusRead, Read, RegisterArray, Span, register_map};
+use tock_registers::{Address, AddressRead, Bus, Read, RegisterArray, Span, register_map};
 
 // -----------------------------------------------------------------------------
 // Partial implementation of LiteX buses, to test register_map!'s support for
 // generic buses.
 // -----------------------------------------------------------------------------
 
-#[derive(Clone, Copy)]
-pub struct LiteX<const C: u8, const B: u8>(NonNull<()>);
+pub enum LiteX<const C: u8, const B: u8> {}
 
-impl Address for LiteX<8, 32> {
-    unsafe fn byte_add(self, offset: usize) -> Self {
-        Self(unsafe { NonNull::new_unchecked(self.0.as_ptr().wrapping_byte_add(offset)) })
-    }
-}
-impl Address for LiteX<32, 32> {
-    unsafe fn byte_add(self, offset: usize) -> Self {
-        Self(unsafe { NonNull::new_unchecked(self.0.as_ptr().wrapping_byte_add(offset)) })
-    }
-}
 unsafe impl Bus<u8> for LiteX<8, 32> {
     const PADDED_SIZE: usize = 4;
 }
 unsafe impl Bus<u8> for LiteX<32, 32> {
     const PADDED_SIZE: usize = 4;
 }
-impl BusRead<u8> for LiteX<8, 32> {
+
+#[derive(Clone, Copy)]
+pub struct LiteXPtr<const C: u8, const B: u8>(NonNull<()>);
+
+impl Address for LiteXPtr<8, 32> {
+    type Bus = LiteX<8, 32>;
+    unsafe fn byte_add(self, offset: usize) -> Self {
+        Self(unsafe { NonNull::new_unchecked(self.0.as_ptr().wrapping_byte_add(offset)) })
+    }
+}
+impl Address for LiteXPtr<32, 32> {
+    type Bus = LiteX<32, 32>;
+    unsafe fn byte_add(self, offset: usize) -> Self {
+        Self(unsafe { NonNull::new_unchecked(self.0.as_ptr().wrapping_byte_add(offset)) })
+    }
+}
+impl AddressRead<u8> for LiteXPtr<8, 32> {
     unsafe fn read(self) -> u8 {
         unsafe { read_volatile(self.0.as_ptr().cast_const().cast()) }
     }
 }
-impl BusRead<u8> for LiteX<32, 32> {
+impl AddressRead<u8> for LiteXPtr<32, 32> {
     unsafe fn read(self) -> u8 {
         unsafe { read_volatile(self.0.as_ptr().cast_const().cast()) }
     }
@@ -56,7 +61,7 @@ pub trait Dance<Style> {
 #[macro_export]
 macro_rules! Dance {
     (real_impl, $name:ident, $datatype:ty, <$style:path>, $($rest:tt)*) => {
-        impl<B: Bus> $crate::Dance<$style> for $name<B> {
+        impl<A: tock_registers::Address<Bus: Bus>> $crate::Dance<$style> for $name<A> {
             fn dance(self) -> $style {
                 $style
             }
@@ -83,7 +88,7 @@ pub trait Ball {
 #[macro_export]
 macro_rules! Ball {
     (real_impl, $name:ident, $datatype:ty, <Use = $use:path>, $($rest:tt)*) => {
-        impl<B: Bus> $crate::Ball for $name<B> {
+        impl<A: tock_registers::Address<Bus: Bus>> $crate::Ball for $name<A> {
             type Use = $use;
             fn name(self) -> String {
                 format!("{:?}Ball", $use)
@@ -115,8 +120,8 @@ register_map! {
 
 fn main() {
     use e::Interface;
-    let mut peripheral = [0u8; e::Real::<LiteX<8, 32>>::SIZE];
-    let real = unsafe { e::Real::new(LiteX::<8, 32>(NonNull::from(&mut peripheral).cast())) };
+    let mut peripheral = [0u8; e::Real::<LiteXPtr<8, 32>>::SIZE];
+    let real = unsafe { e::Real::new(LiteXPtr::<8, 32>(NonNull::from(&mut peripheral).cast())) };
     println!("tango: {:?}", Dance::<Tango>::dance(real.f()));
     println!("waltz: {:?}", Dance::<Waltz>::dance(real.h()));
     println!("sport: {}", real.i().get(0).unwrap().get(0).unwrap().name());

@@ -108,8 +108,7 @@ fn all_field_types_example() {
             // which we don't want to do (we want to treat the paths as opaque to limit complexity
             // and for future-proofing).
             #bus_comment #[allow(clippy::trait_duplication_in_bounds)]
-            pub trait Bus: ::tock_registers::Address +
-                ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value> +
+            pub trait Bus: ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value> +
                 ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value> + a::Bus + b::Bus +
                 ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value> + c::Bus +
                 sealed::Bus
@@ -130,10 +129,6 @@ fn all_field_types_example() {
                 const SIZE: usize = 17 + <Mmio64 as c::Bus>::SIZE * 2;
             }
             impl sealed::Bus for Mmio64 {}
-            impl<B: Bus> Bus for ::tock_registers::BorrowedBus<'_, B> {
-                const SIZE: usize = <B as Bus>::SIZE;
-            }
-            impl<B: Bus> sealed::Bus for ::tock_registers::BorrowedBus<'_, B> {}
             const _: () = {
                 // The call to identity() in each assert! prevents the clippy::eq_op lint from
                 // triggering.
@@ -173,161 +168,163 @@ fn all_field_types_example() {
                     * 2), "offset mismatch for bus Mmio64");
             };
             mod sealed { pub trait Bus {} }
-            #real_comment #[derive(Clone)] pub struct Real<B: Bus> {
-                address: B,
+            #real_comment #[derive(Clone)] pub struct Real<A: ::tock_registers::Address<Bus: Bus>> {
+                address: A,
                 _phantom: ::tock_registers::internal::RealPhantom,
             }
-            impl<B: Bus> Real<B> {
-                #new_comment pub const unsafe fn new(address: B) -> Self {
+            impl<A: ::tock_registers::Address<Bus: Bus>> Real<A> {
+                #new_comment pub const unsafe fn new(address: A) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
             }
-            impl<B: Bus> ::tock_registers::internal::core::marker::Copy for Real<B> {}
-            impl<B: Bus> Interface for Real<B>
-            where
-                real_scalar_definition<B>:
+            impl<A: ::tock_registers::Address<Bus: Bus>>
+                ::tock_registers::internal::core::marker::Copy for Real<A> {}
+            impl<A: ::tock_registers::Address<Bus: Bus>> Interface for Real<A> where
+                real_scalar_definition<A>:
                     ::tock_registers::Register<DataType = u8> + Read + Dance<Waltz>,
-                real_array_definition<B>: ::tock_registers::Register<DataType = u8> + Read + Write,
-                a::Real<B>: a::Interface,
-                b::Real<B>: b::Interface,
-                real_flat_array_definition<B>: ::tock_registers::Register<DataType = u8> + Read,
-                c::Real<B>: c::Interface,
+                real_array_definition<A>: ::tock_registers::Register<DataType = u8> + Read + Write,
+                a::Real<A>: a::Interface,
+                b::Real<A>: b::Interface,
+                real_flat_array_definition<A>: ::tock_registers::Register<DataType = u8> + Read,
+                c::Real<A>: c::Interface,
             {
-                type scalar_definition<'s> = real_scalar_definition<B> where Self: 's;
+                type scalar_definition<'s> = real_scalar_definition<A> where Self: 's;
                 fn scalar_definition(&self) -> Self::scalar_definition<'_> {
                     unsafe {
                         Self::scalar_definition::new(
-                            self.address.byte_add(<B as Bus>::scalar_definition_offset))
+                            self.address.byte_add(<A::Bus as Bus>::scalar_definition_offset))
                     }
                 }
                 type array_definition<'s> = ::tock_registers::RealRegisterArray<
-                    ::tock_registers::RealRegisterArray<real_array_definition<B>,
+                    ::tock_registers::RealRegisterArray<real_array_definition<A>,
                         lengths::array_definition<0usize> >, lengths::array_definition<1usize> >
                         where Self: 's;
                 fn array_definition(&self) -> Self::array_definition<'_> {
                     unsafe {
                         Self::array_definition::new(
-                            self.address.byte_add(<B as Bus>::array_definition_offset))
+                            self.address.byte_add(<A::Bus as Bus>::array_definition_offset))
                     }
                 }
-                type scalar_reference<'s> = a::Real<B> where Self: 's;
+                type scalar_reference<'s> = a::Real<A> where Self: 's;
                 fn scalar_reference(&self) -> Self::scalar_reference<'_> {
                     unsafe {
                         Self::scalar_reference::new(
-                            self.address.byte_add(<B as Bus>::scalar_reference_offset))
+                            self.address.byte_add(<A::Bus as Bus>::scalar_reference_offset))
                     }
                 }
                 type array_reference<'s> = ::tock_registers::RealRegisterArray<
-                    ::tock_registers::RealRegisterArray<b::Real<B>, lengths::array_reference<0usize>
+                    ::tock_registers::RealRegisterArray<b::Real<A>, lengths::array_reference<0usize>
                     >, lengths::array_reference<1usize> > where Self: 's;
                 fn array_reference(&self) -> Self::array_reference<'_> {
                     unsafe {
                         Self::array_reference::new(
-                            self.address.byte_add(<B as Bus>::array_reference_offset))
+                            self.address.byte_add(<A::Bus as Bus>::array_reference_offset))
                     }
                 }
                 type flat_array_definition<'s> = ::tock_registers::RealRegisterArray<
-                    real_flat_array_definition<B>, lengths::flat_array_definition> where Self: 's;
+                    real_flat_array_definition<A>, lengths::flat_array_definition> where Self: 's;
                 fn flat_array_definition(&self) -> Self::flat_array_definition<'_> {
                     unsafe {
                         Self::flat_array_definition::new(
-                            self.address.byte_add(<B as Bus>::flat_array_definition_offset))
+                            self.address.byte_add(<A::Bus as Bus>::flat_array_definition_offset))
                     }
                 }
-                type flat_array_reference<'s> = ::tock_registers::RealRegisterArray<c::Real<B>,
+                type flat_array_reference<'s> = ::tock_registers::RealRegisterArray<c::Real<A>,
                     lengths::flat_array_reference> where Self: 's;
                 fn flat_array_reference(&self) -> Self::flat_array_reference<'_> {
                     unsafe {
                         Self::flat_array_reference::new(
-                            self.address.byte_add(<B as Bus>::flat_array_reference_offset))
+                            self.address.byte_add(<A::Bus as Bus>::flat_array_reference_offset))
                     }
                 }
             }
-            unsafe impl<B: Bus> ::tock_registers::Span for Real<B> {
-                type Address = B;
-                const SIZE: usize = <B as Bus>::SIZE;
-                unsafe fn with_addr(address: B) -> Self {
+            unsafe impl<A: ::tock_registers::Address<Bus: Bus>> ::tock_registers::Span for Real<A> {
+                type Address = A;
+                const SIZE: usize = <A::Bus as Bus>::SIZE;
+                unsafe fn with_addr(address: A) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
-                type Borrowed<'b> = Real<::tock_registers::BorrowedBus<'b, B>>;
+                type Borrowed<'a> = Real<::tock_registers::BorrowedAddress<'a, A>>;
             }
-            #scalar_definition_comment #[derive(Clone)] pub struct real_scalar_definition<B: Bus> {
-                address: B,
+            #scalar_definition_comment #[derive(Clone)]
+            pub struct real_scalar_definition<A: ::tock_registers::Address<Bus: Bus>> {
+                address: A,
                 _phantom: ::tock_registers::internal::RealPhantom,
             }
-            impl<B: Bus> real_scalar_definition<B> {
-                #new_comment pub const unsafe fn new(address: B) -> Self {
+            impl<A: ::tock_registers::Address<Bus: Bus>> real_scalar_definition<A> {
+                #new_comment pub const unsafe fn new(address: A) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
             }
-            impl<B: Bus> ::tock_registers::internal::core::marker::Copy
-            for real_scalar_definition<B> {}
-            unsafe impl<B: Bus> ::tock_registers::Span for real_scalar_definition<B> {
-                type Address = B;
-                const SIZE: usize = <B as
+            impl<A: ::tock_registers::Address<Bus: Bus>>
+                ::tock_registers::internal::core::marker::Copy for real_scalar_definition<A> {}
+            unsafe impl<A: ::tock_registers::Address<Bus: Bus>> ::tock_registers::Span
+                for real_scalar_definition<A> {
+                type Address = A;
+                const SIZE: usize = <A::Bus as
                     ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value>>::PADDED_SIZE;
-                unsafe fn with_addr(address: B) -> Self {
+                unsafe fn with_addr(address: A) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
-                type Borrowed<'b> = real_scalar_definition<::tock_registers::BorrowedBus<'b, B>>;
+                type Borrowed<'a> = real_scalar_definition<::tock_registers::BorrowedAddress<'a, A>>;
             }
-            impl<B: Bus> ::tock_registers::Register for real_scalar_definition<B> {
-                type DataType = u8;
-            }
+            impl<A: ::tock_registers::Address<Bus: Bus>> ::tock_registers::Register
+                for real_scalar_definition<A> { type DataType = u8; }
             Read!(real_impl, real_scalar_definition, u8,,);
             // Since macros cannot accept generic arguments, the generics are instead detached from
             // the operation path and moved into an argument of the macro invocation.
             Dance!(real_impl, real_scalar_definition, u8, <Waltz>,);
-            #array_definition_comment #[derive(Clone)] pub struct real_array_definition<B: Bus> {
-                address: B,
+            #array_definition_comment #[derive(Clone)]
+            pub struct real_array_definition<A: ::tock_registers::Address<Bus: Bus>> {
+                address: A,
                 _phantom: ::tock_registers::internal::RealPhantom,
             }
-            impl<B: Bus> real_array_definition<B> {
-                #new_comment pub const unsafe fn new(address: B) -> Self {
+            impl<A: ::tock_registers::Address<Bus: Bus>> real_array_definition<A> {
+                #new_comment pub const unsafe fn new(address: A) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
             }
-            impl<B: Bus> ::tock_registers::internal::core::marker::Copy
-            for real_array_definition<B> {}
-            unsafe impl<B: Bus> ::tock_registers::Span for real_array_definition<B> {
-                type Address = B;
-                const SIZE: usize = <B as
+            impl<A: ::tock_registers::Address<Bus: Bus>>
+                ::tock_registers::internal::core::marker::Copy for real_array_definition<A> {}
+            unsafe impl<A: ::tock_registers::Address<Bus: Bus>> ::tock_registers::Span
+                for real_array_definition<A> {
+                type Address = A;
+                const SIZE: usize = <A::Bus as
                     ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value>>::PADDED_SIZE;
-                unsafe fn with_addr(address: B) -> Self {
+                unsafe fn with_addr(address: A) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
-                type Borrowed<'b> = real_array_definition<::tock_registers::BorrowedBus<'b, B>>;
+                type Borrowed<'a> = real_array_definition<::tock_registers::BorrowedAddress<'a, A>>;
             }
-            impl<B: Bus> ::tock_registers::Register for real_array_definition<B> {
-                type DataType = u8;
-            }
+            impl<A: ::tock_registers::Address<Bus: Bus>> ::tock_registers::Register
+                for real_array_definition<A> { type DataType = u8; }
             Read!(real_impl, real_array_definition, u8,,);
             Write!(real_impl, real_array_definition, u8,,);
             #flat_array_definition_comment #[derive(Clone)]
-            pub struct real_flat_array_definition<B: Bus> {
-                address: B,
+            pub struct real_flat_array_definition<A: ::tock_registers::Address<Bus: Bus>> {
+                address: A,
                 _phantom: ::tock_registers::internal::RealPhantom,
             }
-            impl<B: Bus> real_flat_array_definition<B> {
-                #new_comment pub const unsafe fn new(address: B) -> Self {
+            impl<A: ::tock_registers::Address<Bus: Bus>> real_flat_array_definition<A> {
+                #new_comment pub const unsafe fn new(address: A) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
             }
-            impl<B: Bus> ::tock_registers::internal::core::marker::Copy
-            for real_flat_array_definition<B> {}
-            unsafe impl<B: Bus> ::tock_registers::Span for real_flat_array_definition<B> {
-                type Address = B;
-                const SIZE: usize = <B as
+            impl<A: ::tock_registers::Address<Bus: Bus>>
+                ::tock_registers::internal::core::marker::Copy for real_flat_array_definition<A> {}
+            unsafe impl<A: ::tock_registers::Address<Bus: Bus>> ::tock_registers::Span
+                for real_flat_array_definition<A> {
+                type Address = A;
+                const SIZE: usize = <A::Bus as
                     ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value>>::PADDED_SIZE;
-                unsafe fn with_addr(address: B) -> Self {
+                unsafe fn with_addr(address: A) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
-                type Borrowed<'b> =
-                    real_flat_array_definition<::tock_registers::BorrowedBus<'b, B>>;
+                type Borrowed<'a> =
+                    real_flat_array_definition<::tock_registers::BorrowedAddress<'a, A>>;
             }
-            impl<B: Bus> ::tock_registers::Register for real_flat_array_definition<B> {
-                type DataType = u8;
-            }
+            impl<A: ::tock_registers::Address<Bus: Bus>> ::tock_registers::Register
+                for real_flat_array_definition<A> { type DataType = u8; }
             Read!(real_impl, real_flat_array_definition, u8,,);
         }
     };

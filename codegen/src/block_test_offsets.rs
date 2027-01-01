@@ -79,8 +79,7 @@ fn offsets() {
             }
             #lengths_comment pub mod lengths {}
             #bus_comment #[allow(clippy::trait_duplication_in_bounds)]
-            pub trait Bus: ::tock_registers::Address +
-                ::tock_registers::Bus<<usize as ::tock_registers::DataType>::Value> +
+            pub trait Bus: ::tock_registers::Bus<<usize as ::tock_registers::DataType>::Value> +
                 ::tock_registers::Bus<<u32 as ::tock_registers::DataType>::Value> +
                 ::tock_registers::Bus<<u16 as ::tock_registers::DataType>::Value> +
                 ::tock_registers::Bus<<u32 as ::tock_registers::DataType>::Value> +
@@ -105,12 +104,6 @@ fn offsets() {
                 const padded_pos_offset: usize = 24;
             }
             impl sealed::Bus for Mmio64 {}
-            impl<B: Bus> Bus for ::tock_registers::BorrowedBus<'_, B> {
-                const SIZE: usize = <B as Bus>::SIZE;
-                const size_variable_pos_offset: usize = <B as Bus>::size_variable_pos_offset;
-                const padded_pos_offset: usize = <B as Bus>::padded_pos_offset;
-            }
-            impl<B: Bus> sealed::Bus for ::tock_registers::BorrowedBus<'_, B> {}
             const _: () = {
                 assert!(0 == ::tock_registers::internal::core::convert::identity(0),
                     "offset mismatch for bus Mmio32");
@@ -146,177 +139,193 @@ fn offsets() {
                     "offset mismatch for bus Mmio64");
             };
             mod sealed { pub trait Bus {} }
-            #real_comment #[derive(Clone)] pub struct Real<B: Bus> {
-                address: B,
+            #real_comment #[derive(Clone)] pub struct Real<A: ::tock_registers::Address<Bus: Bus>> {
+                address: A,
                 _phantom: ::tock_registers::internal::RealPhantom,
             }
-            impl<B: Bus> Real<B> {
-                #new_comment pub const unsafe fn new(address: B) -> Self {
+            impl<A: ::tock_registers::Address<Bus: Bus>> Real<A> {
+                #new_comment pub const unsafe fn new(address: A) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
             }
-            impl<B: Bus> ::tock_registers::internal::core::marker::Copy for Real<B> {}
-            impl<B: Bus> Interface for Real<B>
+            impl<A: ::tock_registers::Address<Bus: Bus>>
+                ::tock_registers::internal::core::marker::Copy for Real<A> {}
+            impl<A: ::tock_registers::Address<Bus: Bus>> Interface for Real<A>
             where
-                real_variable_size<B>: ::tock_registers::Register<DataType = usize> + Read,
-                real_size_variable_pos<B>: ::tock_registers::Register<DataType = u32> + Read,
-                real_aliased<B>: ::tock_registers::Register<DataType = u16> + Read,
-                real_fixed_pos<B>: ::tock_registers::Register<DataType = u32> + Read,
-                real_padded_pos<B>: ::tock_registers::Register<DataType = u8> + Read,
+                real_variable_size<A>: ::tock_registers::Register<DataType = usize> + Read,
+                real_size_variable_pos<A>: ::tock_registers::Register<DataType = u32> + Read,
+                real_aliased<A>: ::tock_registers::Register<DataType = u16> + Read,
+                real_fixed_pos<A>: ::tock_registers::Register<DataType = u32> + Read,
+                real_padded_pos<A>: ::tock_registers::Register<DataType = u8> + Read,
             {
-                type variable_size<'s> = real_variable_size<B> where Self: 's;
+                type variable_size<'s> = real_variable_size<A> where Self: 's;
                 fn variable_size(&self) -> Self::variable_size<'_> {
                     unsafe {
                         Self::variable_size::new(
-                            self.address.byte_add(<B as Bus>::variable_size_offset))
+                            self.address.byte_add(<A::Bus as Bus>::variable_size_offset))
                     }
                 }
-                type size_variable_pos<'s> = real_size_variable_pos<B> where Self: 's;
+                type size_variable_pos<'s> = real_size_variable_pos<A> where Self: 's;
                 fn size_variable_pos(&self) -> Self::size_variable_pos<'_> {
                     unsafe {
                         Self::size_variable_pos::new(
-                            self.address.byte_add(<B as Bus>::size_variable_pos_offset))
+                            self.address.byte_add(<A::Bus as Bus>::size_variable_pos_offset))
                     }
                 }
-                type aliased<'s> = real_aliased<B> where Self: 's;
+                type aliased<'s> = real_aliased<A> where Self: 's;
                 fn aliased(&self) -> Self::aliased<'_> {
-                    unsafe { Self::aliased::new(self.address.byte_add(<B as Bus>::aliased_offset)) }
+                    unsafe {
+                        Self::aliased::new(self.address.byte_add(<A::Bus as Bus>::aliased_offset))
+                    }
                 }
-                type fixed_pos<'s> = real_fixed_pos<B> where Self: 's;
+                type fixed_pos<'s> = real_fixed_pos<A> where Self: 's;
                 fn fixed_pos(&self) -> Self::fixed_pos<'_> {
                     unsafe {
-                        Self::fixed_pos::new(self.address.byte_add(<B as Bus>::fixed_pos_offset))
+                        Self::fixed_pos::new(
+                            self.address.byte_add(<A::Bus as Bus>::fixed_pos_offset))
                     }
                 }
-                type padded_pos<'s> = real_padded_pos<B> where Self: 's;
+                type padded_pos<'s> = real_padded_pos<A> where Self: 's;
                 fn padded_pos(&self) -> Self::padded_pos<'_> {
                     unsafe {
-                        Self::padded_pos::new(self.address.byte_add(<B as Bus>::padded_pos_offset))
+                        Self::padded_pos::new(
+                            self.address.byte_add(<A::Bus as Bus>::padded_pos_offset))
                     }
                 }
             }
-            unsafe impl<B: Bus> ::tock_registers::Span for Real<B> {
-                type Address = B;
-                const SIZE: usize = <B as Bus>::SIZE;
-                unsafe fn with_addr(address: B) -> Self {
+            unsafe impl<A: ::tock_registers::Address<Bus: Bus>> ::tock_registers::Span for Real<A> {
+                type Address = A;
+                const SIZE: usize = <A::Bus as Bus>::SIZE;
+                unsafe fn with_addr(address: A) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
-                type Borrowed<'b> = Real<::tock_registers::BorrowedBus<'b, B>>;
+                type Borrowed<'a> = Real<::tock_registers::BorrowedAddress<'a, A>>;
             }
-            #variable_size_comment #[derive(Clone)] pub struct real_variable_size<B: Bus> {
-                address: B,
+            #variable_size_comment #[derive(Clone)]
+            pub struct real_variable_size<A: ::tock_registers::Address<Bus: Bus>> {
+                address: A,
                 _phantom: ::tock_registers::internal::RealPhantom,
             }
-            impl<B: Bus> real_variable_size<B> {
-                #new_comment pub const unsafe fn new(address: B) -> Self {
+            impl<A: ::tock_registers::Address<Bus: Bus>> real_variable_size<A> {
+                #new_comment pub const unsafe fn new(address: A) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
             }
-            impl<B: Bus> ::tock_registers::internal::core::marker::Copy for real_variable_size<B> {}
-            unsafe impl<B: Bus> ::tock_registers::Span for real_variable_size<B> {
-                type Address = B;
-                const SIZE: usize = <B as ::tock_registers::Bus
+            impl<A: ::tock_registers::Address<Bus: Bus>>
+                ::tock_registers::internal::core::marker::Copy for real_variable_size<A> {}
+            unsafe impl<A: ::tock_registers::Address<Bus: Bus>> ::tock_registers::Span
+                for real_variable_size<A> {
+                type Address = A;
+                const SIZE: usize = <A::Bus as ::tock_registers::Bus
                     <<usize as ::tock_registers::DataType>::Value>>::PADDED_SIZE;
-                unsafe fn with_addr(address: B) -> Self {
+                unsafe fn with_addr(address: A) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
-                type Borrowed<'b> = real_variable_size<::tock_registers::BorrowedBus<'b, B>>;
+                type Borrowed<'a> = real_variable_size<::tock_registers::BorrowedAddress<'a, A>>;
             }
-            impl<B: Bus> ::tock_registers::Register for real_variable_size<B> {
-                type DataType = usize;
-            }
+            impl<A: ::tock_registers::Address<Bus: Bus>> ::tock_registers::Register
+                for real_variable_size<A> { type DataType = usize; }
             Read!(real_impl, real_variable_size, usize,,);
-            #size_variable_pos_comment #[derive(Clone)] pub struct real_size_variable_pos<B: Bus> {
-                address: B,
+            #size_variable_pos_comment #[derive(Clone)]
+            pub struct real_size_variable_pos<A: ::tock_registers::Address<Bus: Bus>> {
+                address: A,
                 _phantom: ::tock_registers::internal::RealPhantom,
             }
-            impl<B: Bus> real_size_variable_pos<B> {
-                #new_comment pub const unsafe fn new(address: B) -> Self {
+            impl<A: ::tock_registers::Address<Bus: Bus>> real_size_variable_pos<A> {
+                #new_comment pub const unsafe fn new(address: A) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
             }
-            impl<B: Bus> ::tock_registers::internal::core::marker::Copy for real_size_variable_pos<B> {}
-            unsafe impl<B: Bus> ::tock_registers::Span for real_size_variable_pos<B> {
-                type Address = B;
-                const SIZE: usize = <B as
+            impl<A: ::tock_registers::Address<Bus: Bus>>
+                ::tock_registers::internal::core::marker::Copy for real_size_variable_pos<A> {}
+            unsafe impl<A: ::tock_registers::Address<Bus: Bus>> ::tock_registers::Span
+                for real_size_variable_pos<A> {
+                type Address = A;
+                const SIZE: usize = <A::Bus as
                     ::tock_registers::Bus<<u32 as ::tock_registers::DataType>::Value>>::PADDED_SIZE;
-                unsafe fn with_addr(address: B) -> Self {
+                unsafe fn with_addr(address: A) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
-                type Borrowed<'b> = real_size_variable_pos<::tock_registers::BorrowedBus<'b, B>>;
+                type Borrowed<'a> =
+                    real_size_variable_pos<::tock_registers::BorrowedAddress<'a, A>>;
             }
-            impl<B: Bus> ::tock_registers::Register for real_size_variable_pos<B> {
-                type DataType = u32;
-            }
+            impl<A: ::tock_registers::Address<Bus: Bus>> ::tock_registers::Register
+                for real_size_variable_pos<A> { type DataType = u32; }
             Read!(real_impl, real_size_variable_pos, u32,,);
-            #aliased_comment #[derive(Clone)] pub struct real_aliased<B: Bus> {
-                address: B,
+            #aliased_comment #[derive(Clone)]
+            pub struct real_aliased<A: ::tock_registers::Address<Bus: Bus>> {
+                address: A,
                 _phantom: ::tock_registers::internal::RealPhantom,
             }
-            impl<B: Bus> real_aliased<B> {
-                #new_comment pub const unsafe fn new(address: B) -> Self {
+            impl<A: ::tock_registers::Address<Bus: Bus>> real_aliased<A> {
+                #new_comment pub const unsafe fn new(address: A) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
             }
-            impl<B: Bus> ::tock_registers::internal::core::marker::Copy for real_aliased<B> {}
-            unsafe impl<B: Bus> ::tock_registers::Span for real_aliased<B> {
-                type Address = B;
-                const SIZE: usize = <B as
+            impl<A: ::tock_registers::Address<Bus: Bus>>
+                ::tock_registers::internal::core::marker::Copy for real_aliased<A> {}
+            unsafe impl<A: ::tock_registers::Address<Bus: Bus>> ::tock_registers::Span
+                for real_aliased<A> {
+                type Address = A;
+                const SIZE: usize = <A::Bus as
                     ::tock_registers::Bus<<u16 as ::tock_registers::DataType>::Value>>::PADDED_SIZE;
-                unsafe fn with_addr(address: B) -> Self {
+                unsafe fn with_addr(address: A) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
-                type Borrowed<'b> = real_aliased<::tock_registers::BorrowedBus<'b, B>>;
+                type Borrowed<'a> = real_aliased<::tock_registers::BorrowedAddress<'a, A>>;
             }
-            impl<B: Bus> ::tock_registers::Register for real_aliased<B> { type DataType = u16; }
+            impl<A: ::tock_registers::Address<Bus: Bus>> ::tock_registers::Register
+                for real_aliased<A> { type DataType = u16; }
             Read!(real_impl, real_aliased, u16,,);
-            #fixed_pos_comment #[derive(Clone)] pub struct real_fixed_pos<B: Bus> {
-                address: B,
+            #fixed_pos_comment #[derive(Clone)]
+            pub struct real_fixed_pos<A: ::tock_registers::Address<Bus: Bus>> {
+                address: A,
                 _phantom: ::tock_registers::internal::RealPhantom,
             }
-            impl<B: Bus> real_fixed_pos<B> {
-                #new_comment pub const unsafe fn new(address: B) -> Self {
+            impl<A: ::tock_registers::Address<Bus: Bus>> real_fixed_pos<A> {
+                #new_comment pub const unsafe fn new(address: A) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
             }
-            impl<B: Bus> ::tock_registers::internal::core::marker::Copy
-            for real_fixed_pos<B> {}
-            unsafe impl<B: Bus> ::tock_registers::Span for real_fixed_pos<B> {
-                type Address = B;
-                const SIZE: usize = <B as
+            impl<A: ::tock_registers::Address<Bus: Bus>>
+                ::tock_registers::internal::core::marker::Copy for real_fixed_pos<A> {}
+            unsafe impl<A: ::tock_registers::Address<Bus: Bus>> ::tock_registers::Span
+                for real_fixed_pos<A> {
+                type Address = A;
+                const SIZE: usize = <A::Bus as
                     ::tock_registers::Bus<<u32 as ::tock_registers::DataType>::Value>>::PADDED_SIZE;
-                unsafe fn with_addr(address: B) -> Self {
+                unsafe fn with_addr(address: A) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
-                type Borrowed<'b> = real_fixed_pos<::tock_registers::BorrowedBus<'b, B>>;
+                type Borrowed<'a> = real_fixed_pos<::tock_registers::BorrowedAddress<'a, A>>;
             }
-            impl<B: Bus> ::tock_registers::Register for real_fixed_pos<B> {
-                type DataType = u32;
-            }
+            impl<A: ::tock_registers::Address<Bus: Bus>> ::tock_registers::Register
+                for real_fixed_pos<A> { type DataType = u32; }
             Read!(real_impl, real_fixed_pos, u32,,);
-            #padded_pos_comment #[derive(Clone)] pub struct real_padded_pos<B: Bus> {
-                address: B,
+            #padded_pos_comment #[derive(Clone)]
+            pub struct real_padded_pos<A: ::tock_registers::Address<Bus: Bus>> {
+                address: A,
                 _phantom: ::tock_registers::internal::RealPhantom,
             }
-            impl<B: Bus> real_padded_pos<B> {
-                #new_comment pub const unsafe fn new(address: B) -> Self {
+            impl<A: ::tock_registers::Address<Bus: Bus>> real_padded_pos<A> {
+                #new_comment pub const unsafe fn new(address: A) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
             }
-            impl<B: Bus> ::tock_registers::internal::core::marker::Copy
-            for real_padded_pos<B> {}
-            unsafe impl<B: Bus> ::tock_registers::Span for real_padded_pos<B> {
-                type Address = B;
-                const SIZE: usize = <B as
+            impl<A: ::tock_registers::Address<Bus: Bus>>
+                ::tock_registers::internal::core::marker::Copy for real_padded_pos<A> {}
+            unsafe impl<A: ::tock_registers::Address<Bus: Bus>> ::tock_registers::Span
+                for real_padded_pos<A> {
+                type Address = A;
+                const SIZE: usize = <A::Bus as
                     ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value>>::PADDED_SIZE;
-                unsafe fn with_addr(address: B) -> Self {
+                unsafe fn with_addr(address: A) -> Self {
                     Self { address, _phantom: ::tock_registers::internal::RealPhantom::new() }
                 }
-                type Borrowed<'b> = real_padded_pos<::tock_registers::BorrowedBus<'b, B>>;
+                type Borrowed<'a> = real_padded_pos<::tock_registers::BorrowedAddress<'a, A>>;
             }
-            impl<B: Bus> ::tock_registers::Register for real_padded_pos<B> {
-                type DataType = u8;
-            }
+            impl<A: ::tock_registers::Address<Bus: Bus>> ::tock_registers::Register
+                for real_padded_pos<A> { type DataType = u8; }
             Read!(real_impl, real_padded_pos, u8,,);
         }
     };

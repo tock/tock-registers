@@ -14,7 +14,7 @@
 //! only supports 'static buffers.
 
 use core::cell::Cell;
-use tock_registers::{Bus, DataType, Register};
+use tock_registers::{Address, Bus, DataType, Register};
 
 // Simplification: this example uses a single UnsafeWrite trait with `unsafe` operations to prevent
 // non-DmaManager code from modifying the address and length registers. Instead, a real safe DMA
@@ -29,14 +29,17 @@ pub trait UnsafeWrite: Register {
 #[macro_export]
 macro_rules! UnsafeWrite {
     (real_impl, $name:ident, $datatype:ty,, $($rest:tt)*) => {
-        impl<B: Bus + tock_registers::BusWrite<<$datatype as tock_registers::DataType>::Value>>
-            UnsafeWrite for $name<B>
+        impl<
+            A: tock_registers::Address<Bus: Bus>
+                + tock_registers::AddressWrite<<$datatype as tock_registers::DataType>::Value>,
+        > UnsafeWrite for $name<A>
         {
             unsafe fn set(self, value: <$datatype as tock_registers::DataType>::Value) {
-                // Safety: The caller assured this register accessor points at a register on bus B
-                // with value type $datatype::Value that is safe to write. The code that
-                // constructed `self` guaranteed that they would avoid data races (precondition of
-                // Self::new). The caller followed the hardware's safety invariants.
+                // Safety: The caller assured this register accessor points at a
+                // register on bus A::Bus with value type $datatype::Value that
+                // is safe to write. The code that constructed `self` guaranteed
+                // that they would avoid data races (precondition of Self::new).
+                // The caller followed the hardware's safety invariants.
                 unsafe { self.address.write(value) }
             }
         }
@@ -60,16 +63,17 @@ pub trait DmaEnable: Register {
 #[macro_export]
 macro_rules! DmaEnable {
     (real_impl, $name:ident, $datatype:ty,, $($rest:tt)*) => {
-        impl<
-            B: Bus + $crate::safe_dma::BusDmaEnable<<$datatype as tock_registers::DataType>::Value>,
-        > DmaEnable for $name<B>
+        impl<A: tock_registers::Address<Bus: Bus> +
+            $crate::safe_dma::AddressDmaEnable<<$datatype as tock_registers::DataType>::Value>>
+            DmaEnable for $name<A>
         {
             unsafe fn start(self) {
-                // Safety: The caller assured this register accessor points at a register on bus B
-                // with value type $datatype::Value that is safe to write. The code that
-                // constructed `self` guaranteed that they would avoid data races (precondition of
-                // Self::new). The caller guarantees that the address and length registers are set
-                // correctly.
+                // Safety: The caller assured this register accessor points at a
+                // register on bus A::Bus with value type $datatype::Value that
+                // is safe to write. The code that constructed `self` guaranteed
+                // that they would avoid data races (precondition of Self::new).
+                // The caller guarantees that the address and length registers
+                // are set correctly.
                 unsafe { self.address.start() }
             }
 
@@ -82,11 +86,11 @@ macro_rules! DmaEnable {
 }
 /// # Safety
 /// `get` must never return `0` unless the corresponding DMA operation has been stopped.
-pub unsafe trait BusDmaEnable<T>: Bus<T> {
+pub unsafe trait AddressDmaEnable<T>: Address<Bus: Bus<T>> {
     /// # Safety
-    /// There must be a writable register of type T at `pointer`. The caller is responsible for
-    /// avoiding data races. The DMA address and length register but point to a buffer the hardware
-    /// can read and write.
+    /// There must be a writable register of type T at `self`. The caller is
+    /// responsible for avoiding data races. The DMA address and length register
+    /// but point to a buffer the hardware can read and write.
     unsafe fn start(self);
 
     /// Gets the current value of the enable register. Note that this must be an Acquire-ordered
@@ -95,7 +99,7 @@ pub unsafe trait BusDmaEnable<T>: Bus<T> {
     fn get(self) -> T;
 }
 /// Safety: get() must be correct.
-unsafe impl BusDmaEnable<u8> for tock_registers::Mmio64Ptr {
+unsafe impl AddressDmaEnable<u8> for tock_registers::Mmio64Ptr {
     unsafe fn start(self) {
         let ptr = self.address().as_ptr();
         // Safety: We know this is a u8 register that we can write 1 to. This assumes the register

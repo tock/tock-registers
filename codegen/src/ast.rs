@@ -5,9 +5,7 @@
 
 //! The Abstract Syntax Tree for a register_map! invocation.
 
-use proc_macro2::TokenStream;
-use quote::quote;
-use std::{ops::Index, slice};
+use std::ops::Index;
 use syn::{Attribute, Ident, LitInt, Path, Type, TypePath, Visibility};
 
 /// Represents the full input to the register_map! procedural macro.
@@ -17,11 +15,11 @@ use syn::{Attribute, Ident, LitInt, Path, Type, TypePath, Visibility};
 /// Therefore, after `tock_registers::register_map!` is expanded, the full input looks like:
 ///
 /// ```
-/// # use tock_registers::{Mmio32Ptr, Read, Write};
+/// # use tock_registers::{Mmio32, Read, Write};
 /// # fn main() {}
 /// tock_registers::internal::register_map! {
 ///     ::tock_registers             // The prepended $crate
-///     #![buses(Mmio32Ptr)]         // Global buses attribute
+///     #![buses(Mmio32)]            // Global buses attribute
 ///     a: u8 { Read, Write },       // A register defined by primitive type and operation list
 ///     /// Doc comment              // Doc comment that should attach to `b`
 ///     pub b: [a; 2],               // A register array that refers to another definition
@@ -67,49 +65,15 @@ pub struct Input {
 /// }
 /// ```
 ///
-/// When a Layout is parsed, if no `#[bus]` or `#[buses]` attribute is present, `bus` will be set
-/// to `BusAttr::Buses(vec![])`. The Parse impl for `Input` will correct the `bus` entry.
+/// When a Layout is parsed, if no `#[buses]` attribute is present, `buses` will
+/// be empty. The Parse impl for `Input` will correct the `buses` entry.
 #[cfg_attr(test, derive(Debug))]
 pub struct Layout {
     pub docs: Vec<Attribute>,
-    pub bus: BusAttr,
+    pub buses: Vec<TypePath>,
     pub visibility: Visibility,
     pub name: Ident,
     pub value: Value,
-}
-
-/// The `#[bus]` or `#[buses]` attribute for a layout.
-#[cfg_attr(test, derive(Debug, PartialEq))]
-#[derive(Clone)]
-pub enum BusAttr {
-    Bus(TypePath),
-    Buses(Vec<TypePath>),
-}
-
-impl BusAttr {
-    pub fn as_slice(&self) -> &[TypePath] {
-        match self {
-            BusAttr::Bus(bus) => slice::from_ref(bus),
-            BusAttr::Buses(buses) => buses,
-        }
-    }
-
-    /// Returns the `= <Bus>` default type for the `B: Bus` argument on a real struct, or an empty
-    /// stream if there is no such bound.
-    pub fn generic_default(&self) -> TokenStream {
-        match self {
-            BusAttr::Bus(bus) => quote![= #bus],
-            BusAttr::Buses(_) => TokenStream::new(),
-        }
-    }
-
-    /// Returns the number of buses.
-    pub fn len(&self) -> usize {
-        match self {
-            BusAttr::Bus(_) => 1,
-            BusAttr::Buses(buses) => buses.len(),
-        }
-    }
 }
 
 /// The part of a register that begins after the register's name.
@@ -217,10 +181,10 @@ pub enum FieldDef {
 /// must match the number of buses.
 ///
 /// ```
-/// # use tock_registers::{Mmio32Ptr, Mmio64Ptr, Read, Write};
+/// # use tock_registers::{Mmio32, Mmio64, Read, Write};
 /// # fn main() {}
 /// tock_registers::register_map! {
-///     #[buses(Mmio32Ptr, Mmio64Ptr)]
+///     #[buses(Mmio32, Mmio64)]
 ///     foo {
 ///         0 => c: u8 { Read },
 ///       //^ PerBusInt::Single

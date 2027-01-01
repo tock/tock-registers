@@ -25,13 +25,15 @@ mod typestate {
     #[macro_export]
     macro_rules! TypestateWrite {
         (real_impl, $name:ident, $datatype:ty, <Token = $token:path>, $($rest:tt)*) => {
-            impl<B: Bus + tock_registers::BusWrite<<$datatype as tock_registers::DataType>::Value>>
-                TypestateWrite for $name<B>
+            impl<
+                A: tock_registers::Address<Bus: Bus>
+                    + tock_registers::AddressWrite<<$datatype as tock_registers::DataType>::Value>,
+            > TypestateWrite for $name<A>
             {
                 type Token = $token;
                 fn set(self, _: $token, value: <$datatype as tock_registers::DataType>::Value) {
                     // Safety: The caller assured this register accessor points at a register on
-                    // bus B with value type $datatype::Value that is safe to write. The code that
+                    // A::Bus with value type $datatype::Value that is safe to write. The code that
                     // constructed `self` guaranteed that they would avoid data races (precondition
                     // of Self::new).
                     unsafe { self.address.write(value) }

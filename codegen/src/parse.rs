@@ -6,18 +6,18 @@
 //! Input parser. The best reference for what this does is the [ast] module, as the doc comment on
 //! each AST type shows that type's definition syntax.
 
-use crate::ast::{BusAttr, Field, FieldDef, Input, Layout, PerBusInt, RegisterSpec, Value};
+use crate::ast::{Field, FieldDef, Input, Layout, PerBusInt, RegisterSpec, Value};
 use syn::parse::{Parse, ParseStream};
 use syn::punctuated::Punctuated;
 use syn::spanned::Spanned;
 use syn::token::{Brace, Bracket};
-use syn::{Attribute, Error, LitInt, Meta, Result, Token, Type, braced, bracketed};
+use syn::{Attribute, Error, LitInt, Meta, Result, Token, Type, TypePath, braced, bracketed};
 
 impl Parse for Input {
     fn parse(input: ParseStream) -> Result<Input> {
         let tock_registers = input.parse()?;
         // Parse attributes that apply to all layouts.
-        let (docs, bus) = layout_attributes(Attribute::parse_inner(input)?)?;
+        let (docs, buses) = layout_attributes(Attribute::parse_inner(input)?)?;
         if let Some(doc) = docs.last() {
             return Err(Error::new(
                 doc.span(),
@@ -31,11 +31,11 @@ impl Parse for Input {
             // docs).
             layout.docs = docs.iter().cloned().chain(layout.docs).collect();
             // Combine the Layout's buses specification with the global buses specification.
-            if layout.bus.as_slice().is_empty() {
-                if bus.as_slice().is_empty() {
-                    return Err(Error::new(layout.name.span(), "no bus specified"));
+            if layout.buses.is_empty() {
+                if buses.is_empty() {
+                    return Err(Error::new(layout.name.span(), "no buses specified"));
                 }
-                layout.bus = bus.clone();
+                layout.buses = buses.clone();
             }
             let Value::Block(fields) = &layout.value else {
                 layouts.push(layout);
@@ -43,26 +43,26 @@ impl Parse for Input {
             };
             for field in fields {
                 if let PerBusInt::Array(offsets) = &field.offsets
-                    && offsets.len() != layout.bus.len()
+                    && offsets.len() != layout.buses.len()
                 {
                     return Err(Error::new(
                         offsets[0].span(),
                         format!(
                             "number of offsets ({}) does not match number of buses ({})",
                             offsets.len(),
-                            layout.bus.len()
+                            layout.buses.len()
                         ),
                     ));
                 }
                 if let FieldDef::Padding(Some(PerBusInt::Array(sizes))) = &field.field_def
-                    && sizes.len() != layout.bus.len()
+                    && sizes.len() != layout.buses.len()
                 {
                     return Err(Error::new(
                         sizes[0].span(),
                         format!(
                             "number of sizes ({}) does not match number of buses ({})",
                             sizes.len(),
-                            layout.bus.len()
+                            layout.buses.len()
                         ),
                     ));
                 }
@@ -78,10 +78,10 @@ impl Parse for Input {
 
 impl Parse for Layout {
     fn parse(input: ParseStream) -> Result<Layout> {
-        let (docs, bus) = layout_attributes(Attribute::parse_outer(input)?)?;
+        let (docs, buses) = layout_attributes(Attribute::parse_outer(input)?)?;
         Ok(Layout {
             docs,
-            bus,
+            buses,
             visibility: input.parse()?,
             name: input.parse()?,
             value: input.parse()?,
@@ -89,40 +89,40 @@ impl Parse for Layout {
     }
 }
 
-/// Parses attributes that belong on a Layout. If no `#[bus]` or `#[buses(...)]` is specified,
-/// returns an empty `BusAttr::Buses`. The attributes are returned in order (docs, buses).
-fn layout_attributes(attributes: Vec<Attribute>) -> Result<(Vec<Attribute>, BusAttr)> {
+/// Parses attributes that belong on a Layout. If no `#[buses(...)]` is
+/// specified, returns an empty vec. The attributes are returned in order (docs,
+/// buses).
+fn layout_attributes(attributes: Vec<Attribute>) -> Result<(Vec<Attribute>, Vec<TypePath>)> {
     let mut docs = Vec::new();
-    let mut bus: Option<Attribute> = None;
+    let mut buses: Option<Attribute> = None;
     for attr in attributes {
         match attr.path() {
             p if p.is_ident("doc") => docs.push(attr),
-            p if p.is_ident("bus") || p.is_ident("buses") => {
-                if let Some(prev_bus) = bus {
-                    let mut error = Error::new_spanned(attr, "multiple bus attributes");
+            p if p.is_ident("buses") => {
+                if let Some(prev_buses) = buses {
+                    let mut error = Error::new_spanned(attr, "multiple buses attributes");
                     error.combine(Error::new_spanned(
-                        prev_bus,
-                        "note: bus already specified here",
+                        prev_buses,
+                        "note: buses already specified here",
                     ));
                     return Err(error);
                 }
-                bus = Some(attr);
+                buses = Some(attr);
             }
             p => return Err(Error::new(p.span(), "unknown attribute")),
         }
     }
-    let bus = match bus {
-        Some(bus) if bus.path().is_ident("bus") => BusAttr::Bus(bus.parse_args()?),
+    let buses = match buses {
         Some(buses) => {
             let punctuated = buses.parse_args_with(Punctuated::<_, Token![,]>::parse_terminated)?;
             if punctuated.is_empty() {
                 return Err(Error::new_spanned(buses, "buses list cannot be empty"));
             }
-            BusAttr::Buses(punctuated.into_iter().collect())
+            punctuated.into_iter().collect()
         }
-        None => BusAttr::Buses(Vec::new()),
+        None => Vec::new(),
     };
-    Ok((docs, bus))
+    Ok((docs, buses))
 }
 
 impl Parse for Value {

@@ -3,21 +3,19 @@
 // Copyright Tock Contributors 2026.
 // Copyright Better Bytes 2026.
 
-//! This test verifies that the Mmio32PtrNullable and Mmio64PtrNullable buses
-//! work correctly. Indirectly, it also verifies that register offsets are
+//! This test verifies that the Mmio32PtrNullable and Mmio64PtrNullable address
+//! types work correctly. Indirectly, it also verifies that register offsets are
 //! calculated correctly. It is designed to run in Miri on 32-bit and 64-bit
 //! targets.
 
 #![no_std]
 
 use core::cell::UnsafeCell;
-use tock_registers::{
-    Mmio32PtrNullable, Mmio64PtrNullable, Read, RegisterArray, Write, register_map,
-};
+use tock_registers::{Mmio32, Mmio64, Read, RegisterArray, Write, register_map};
 use {inner_block::Interface as _, outer_block::Interface as _};
 
 register_map! {
-    #![buses(Mmio32PtrNullable, Mmio64PtrNullable)]
+    #![buses(Mmio32, Mmio64)]
     // External registers to reference.
     a: u8 { Read, Write },
     b: u16 { Read, Write },
@@ -62,9 +60,9 @@ struct OuterBlock {
 }
 
 #[cfg(target_pointer_width = "32")]
-type MmioPtr = Mmio32PtrNullable;
+type MmioPtr = tock_registers::Mmio32PtrNullable;
 #[cfg(target_pointer_width = "64")]
-type MmioPtr = Mmio64PtrNullable;
+type MmioPtr = tock_registers::Mmio64PtrNullable;
 
 #[test]
 fn mmio_ptr() {

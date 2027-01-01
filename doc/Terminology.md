@@ -1,18 +1,28 @@
 # Terminology
 
-## Bus
+## Bus and Address
 
-Conceptually, a bus is a transport used to talk to registers, such as a memory
-bus or I/O port system. See [bus.rs](../src/bus.rs) for more details.
+The `Bus` and `Address` traits are defined in [`bus.rs`](../src/bus.rs).
 
-Type-wise, bus refers to an implementation of the `Address`/`Bus<T>` traits.
+A bus is a transport used to talk to registers, such as a memory bus or I/O port
+system. A bus type implements the `Bus<T>` trait. `Mmio32` and `Mmio64` are bus
+types.
 
-These definitions do differ a bit:
+An address is a type or instance of a type that refers to a location on a
+register bus. Addresses implement the Address trait, defined in
+[`bus.rs`](../src/bus.rs). `Mmio32Ptr`, `Mmio64Ptr`, `Mmio32PtrNullable`, and
+`Mmio64PtrNullable` (all defined in [`mmio.rs`](../src/mmio.rs)) are address
+types. `BorrowedAddress<A>` is an address type, that wraps an inner address
+type.
 
-1. `Mmio32Ptr` and `Mmio32PtrNullable` ([mmio.rs](../src/mmio.rs)) are the same
-   conceptual bus (32-bit memory-mapped IO), but separate bus types.
-1. `BorrowedBus<T>` (in [bus.rs](../src/bus.rs)) is the same conceptual bus as
-   `T`, but a distinct type.
+There is a one-to-many relationship between buses and addresses: each bus may
+have multiple address types, but each address type can only refer to a single
+bus.
+
+`Address` doesn't correspond exactly to the concept of an "address" in Rust,
+i.e. it is not necessarily a `usize`. Some hardware may use smaller values to
+address registers (such as `u8`). The `Mmio*` address types wrap pointer types,
+and can carry provenance.
 
 ## Register span
 

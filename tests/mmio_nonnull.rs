@@ -3,20 +3,20 @@
 // Copyright Tock Contributors 2026.
 // Copyright Better Bytes 2026.
 
-//! This test verifies that the Mmio32Ptr and Mmio64Ptr buses work correctly.
-//! Indirectly, it also verifies that register offsets are calculated correctly.
-//! It is designed to run in Miri on 32-bit and 64-bit targets.
+//! This test verifies that the Mmio32Ptr and Mmio64Ptr address types work
+//! correctly. Indirectly, it also verifies that register offsets are calculated
+//! correctly. It is designed to run in Miri on 32-bit and 64-bit targets.
 
 #![no_std]
 
 use core::cell::UnsafeCell;
 use core::mem::size_of;
 use core::ptr::{NonNull, null_mut};
-use tock_registers::{Mmio32Ptr, Mmio64Ptr, Read, RegisterArray, Write, register_map};
+use tock_registers::{Mmio32, Mmio64, Read, RegisterArray, Write, register_map};
 use {inner_block::Interface as _, outer_block::Interface as _};
 
 register_map! {
-    #![buses(Mmio32Ptr, Mmio64Ptr)]
+    #![buses(Mmio32, Mmio64)]
     // External registers to reference.
     a: u8 { Read, Write },
     b: u16 { Read, Write },
@@ -61,9 +61,9 @@ struct OuterBlock {
 }
 
 #[cfg(target_pointer_width = "32")]
-type MmioPtr = Mmio32Ptr;
+type MmioPtr = tock_registers::Mmio32Ptr;
 #[cfg(target_pointer_width = "64")]
-type MmioPtr = Mmio64Ptr;
+type MmioPtr = tock_registers::Mmio64Ptr;
 
 #[test]
 fn mmio_ptr() {

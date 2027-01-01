@@ -7,70 +7,54 @@ use crate::ast::{Field, FieldDef, Input, PerBusInt, RegisterSpec};
 use quote::quote;
 use syn::{Type, parse_quote, parse2};
 
-// Verifies that outer and inner #[bus] and #[buses] attributes are combined correctly.
+// Verifies that outer and inner #[buses] attributes are combined correctly.
 #[test]
-fn bus() {
-    use crate::ast::BusAttr::{Bus, Buses};
-
+fn buses() {
     let error = parse2::<Input>(quote![::tock_registers b: a]).unwrap_err();
-    assert!(error.to_string().contains("no bus specified"));
+    assert!(error.to_string().contains("no buses specified"));
 
     // Shortcuts so the assert_eq!() calls don't line-wrap.
     let mmio32 = || parse_quote![Mmio32];
     let mmio64 = || parse_quote![Mmio64];
-    let mmio32null = || parse_quote![Mmio32Nullable];
+    let ports = || parse_quote![Ports];
 
     let input: Input = parse_quote! {
         ::tock_registers
-        #[bus(Mmio32)] a: r,
-        #[buses(Mmio32)] b: r,
-        #[buses(Mmio32, Mmio64)] c: r,
+        #[buses(Mmio32)] a: r,
+        #[buses(Mmio32, Mmio64)] b: r,
     };
-    assert_eq!(input.layouts[0].bus, Bus(mmio32()));
-    assert_eq!(input.layouts[1].bus, Buses(vec![mmio32()]));
-    assert_eq!(input.layouts[2].bus, Buses(vec![mmio32(), mmio64()]));
-
-    let input: Input = parse_quote! {
-        ::tock_registers #![bus(Mmio32)]
-        a: r,
-        #[bus(Mmio64)] b: r,
-        #[buses(Mmio64)] c: r,
-        #[buses(Mmio32Nullable, Mmio64)] d: r,
-    };
-    assert_eq!(input.layouts[0].bus, Bus(mmio32()));
-    assert_eq!(input.layouts[1].bus, Bus(mmio64()));
-    assert_eq!(input.layouts[2].bus, Buses(vec![mmio64()]));
-    assert_eq!(input.layouts[3].bus, Buses(vec![mmio32null(), mmio64()]));
+    assert_eq!(input.layouts[0].buses, [mmio32()]);
+    assert_eq!(input.layouts[1].buses, [mmio32(), mmio64()]);
 
     let input: Input = parse_quote! {
         ::tock_registers #![buses(Mmio32)]
         a: r,
-        #[bus(Mmio64)] b: r,
-        #[buses(Mmio64)] c: r,
-        #[buses(Mmio32Nullable, Mmio64)] d: r,
+        #[buses(Mmio64)] b: r,
+        #[buses(Ports, Mmio64)] c: r,
     };
-    assert_eq!(input.layouts[0].bus, Buses(vec![mmio32()]));
-    assert_eq!(input.layouts[1].bus, Bus(mmio64()));
-    assert_eq!(input.layouts[2].bus, Buses(vec![mmio64()]));
-    assert_eq!(input.layouts[3].bus, Buses(vec![mmio32null(), mmio64()]));
+    assert_eq!(input.layouts[0].buses, [mmio32()]);
+    assert_eq!(input.layouts[1].buses, [mmio64()]);
+    assert_eq!(input.layouts[2].buses, [ports(), mmio64()]);
 
     let input: Input = parse_quote! {
-        ::tock_registers #![buses(Mmio32, Mmio32Nullable)]
+        ::tock_registers #![buses(Mmio32, Ports)]
         a: r,
-        #[bus(Mmio64)] b: r,
-        #[buses(Mmio64)] c: r,
-        #[buses(Mmio32Nullable, Mmio64)] d: r,
+        #[buses(Mmio64)] b: r,
+        #[buses(Ports, Mmio64)] c: r,
     };
-    assert_eq!(input.layouts[0].bus, Buses(vec![mmio32(), mmio32null()]));
-    assert_eq!(input.layouts[1].bus, Bus(mmio64()));
-    assert_eq!(input.layouts[2].bus, Buses(vec![mmio64()]));
-    assert_eq!(input.layouts[3].bus, Buses(vec![mmio32null(), mmio64()]));
+    assert_eq!(input.layouts[0].buses, [mmio32(), ports()]);
+    assert_eq!(input.layouts[1].buses, [mmio64()]);
+    assert_eq!(input.layouts[2].buses, [ports(), mmio64()]);
 
-    let error = parse2::<Input>(quote![::tock_registers #![bus(A)] #![buses(B)] b: a]).unwrap_err();
-    assert!(error.to_string().contains("multiple bus attributes"));
+    let error =
+        parse2::<Input>(quote![::tock_registers #![buses(A)] #![buses(B)] b: a]).unwrap_err();
+    assert!(error.to_string().contains("multiple buses attributes"));
 
-    let error = parse2::<Input>(quote![::tock_registers #[buses(A)] #[bus(B)] b: a]).unwrap_err();
-    assert!(error.to_string().contains("multiple bus attributes"));
+    let error = parse2::<Input>(quote![::tock_registers #[buses(A)] #[buses(B)] b: a]).unwrap_err();
+    assert!(error.to_string().contains("multiple buses attributes"));
+
+    let error = parse2::<Input>(quote![::tock_registers #[buses()] b: a]).unwrap_err();
+    assert!(error.to_string().contains("buses list cannot be empty"));
 }
 
 // Verifies that an error is correctly returned if the number of offsets of a field or the number
@@ -78,7 +62,7 @@ fn bus() {
 #[test]
 fn bus_count_mismatches() {
     let error =
-        parse2::<Input>(quote![::tock_registers #[bus(Port)] a { [0, 1] => a: u8 { Read } } ])
+        parse2::<Input>(quote![::tock_registers #[buses(Port)] a { [0, 1] => a: u8 { Read } } ])
             .unwrap_err()
             .to_string();
     assert!(error.contains("number of offsets (2) does not match number of buses (1)"));
@@ -92,7 +76,7 @@ fn bus_count_mismatches() {
 
 #[test]
 fn docs() {
-    let error = parse2::<Input>(quote![::tock_registers #![bus(Port)] /*! A */])
+    let error = parse2::<Input>(quote![::tock_registers #![buses(Port)] /*! A */])
         .unwrap_err()
         .to_string();
     assert!(error.contains("inner doc comments are not supported"));

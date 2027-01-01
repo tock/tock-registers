@@ -14,7 +14,7 @@ A register block is defined using the
 `register_map_mmio32!`/`register_map_mmio64!` macros:
 
 ```rust
-use tock_registers::{register_map_mmio32, Mmio32, Read, Write};
+use tock_registers::{register_map_mmio32, Read, Write};
 
 // Specifies that these registers are memory-mapped IO registers with 32-bit
 // addresses.
@@ -82,9 +82,9 @@ mod peripheral {
     // Implementation of `Interface` for use on the real chip. `Real` is a
     // handle that refers to the registers -- e.g. for MMIO registers `Real`
     // wraps a pointer.
-    pub struct Real<B: Bus> { /* omitted */ }
+    pub struct Real<A: Address<Bus: Bus>> { /* omitted */ }
 
-    impl<B: Bus> Interface for Real<B> { /* omitted */ }
+    impl<A: Address<Bus: Bus>> Interface for Real<A> { /* omitted */ }
 }
 ```
 
@@ -275,10 +275,13 @@ support register types that tock-registers does not directly support.
 ## Example: Using registers and bitfields
 
 Assuming we have defined a `peripheral` module and the corresponding bitfields
-as in the previous two sections. We also have a `peripheral::Real` instance
-named `registers`.
+as in the previous two sections.
 
 ```rust
+// Construct an instance of `peripheral::Real`.
+let mmio = Mmio32Ptr::from_addr(0x1234_5678);
+let registers = unsafe { peripheral::Real::new(mmio) };
+
 // -----------------------------------------------------------------------------
 // RAW ACCESS
 // -----------------------------------------------------------------------------
