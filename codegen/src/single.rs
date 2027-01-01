@@ -48,6 +48,7 @@ pub fn generate(
     let element_bound;
     let bus_comment = bus_doc_comment();
     let bus_bound;
+    let mut bus_size;
     let buses = layout.bus.as_slice();
     let element_definition;
     let mut real;
@@ -61,6 +62,7 @@ pub fn generate(
             quote![#tock_registers::Register<DataType = #element_type> #(+ #operations)*];
         bus_bound = quote_spanned![element_type.span()=>
             #tock_registers::Bus<<#element_type as #tock_registers::DataType>::Value>];
+        bus_size = quote![Self::PADDED_SIZE];
         let struct_name = match is_scalar {
             true => "Real",
             false => "Element",
@@ -77,6 +79,7 @@ pub fn generate(
     } else {
         element_bound = quote![#element_type::Interface];
         bus_bound = quote_spanned![element_type.span()=>#element_type::Bus];
+        bus_size = quote![<Self as #element_type::Bus>::SIZE];
         element_definition = quote![];
         real = quote![#element_type::Real<B>];
     }
@@ -104,6 +107,7 @@ pub fn generate(
         len_definition.extend(quote! {
             impl #tock_registers::array::Len for #len_type { const LEN: usize = #size; }
         });
+        bus_size.extend(quote![* #size]);
         real = quote![#tock_registers::RealRegisterArray<#real, #len_type>];
     }
     // If statement that switches on whether this is a scalar register definition or not.
@@ -128,7 +132,7 @@ pub fn generate(
             #allows use super::*;
             #interface_comment pub trait Interface: #interface_bound {}
             #len_definition
-            #bus_comment pub trait Bus: #bus_bound + sealed::Bus {}
+            #bus_comment pub trait Bus: #bus_bound + sealed::Bus { const SIZE: usize = #bus_size; }
             #(impl Bus for #buses {})*
             #(impl sealed::Bus for #buses {})*
             impl<B: Bus> Bus for #tock_registers::BorrowedBus<'_, B> {}

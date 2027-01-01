@@ -35,7 +35,7 @@ fn scalar_definition_example() {
                 // cannot invoke macros from bounds list, so it is difficult to implement that
                 // bound. So we only generate the Bus<> bound, as it is the only necessary bound.
                 ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value>
-                + sealed::Bus {}
+                + sealed::Bus { const SIZE: usize = Self::PADDED_SIZE; }
             impl Bus for Mmio32 {}
             impl Bus for Mmio64 {}
             impl sealed::Bus for Mmio32 {}
@@ -98,7 +98,8 @@ fn scalar_reference_example() {
         pub mod foo {
             #![allow(dead_code)] use super::*;
             #interface_comment pub trait Interface: status::Interface {}
-            #bus_comment pub trait Bus: status::Bus + sealed::Bus {}
+            #bus_comment pub trait Bus: status::Bus + sealed::Bus
+                { const SIZE: usize = <Self as status::Bus>::SIZE; }
             impl Bus for Mmio32 {}
             impl Bus for Mmio64 {}
             impl sealed::Bus for Mmio32 {}
@@ -136,8 +137,9 @@ fn generic_operation() {
             #![allow(dead_code)] use super::*;
             #interface_comment
             pub trait Interface: ::tock_registers::Register<DataType = u8> + Dance<Waltz> {}
-            #bus_comment pub trait Bus:
-                ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value> + sealed::Bus {}
+            #bus_comment
+            pub trait Bus: ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value> +
+                sealed::Bus { const SIZE: usize = Self::PADDED_SIZE; }
             impl Bus for Mmio32 {}
             impl sealed::Bus for Mmio32 {}
             impl<B: Bus> Bus for ::tock_registers::BorrowedBus<'_, B> {}
