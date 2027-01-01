@@ -33,8 +33,8 @@ fn flat_array_definition_example() {
             // For flat arrays, Len does not need to be generic.
             pub enum Len {}
             impl ::tock_registers::array::Len for Len { const LEN: usize = 2; }
-            #bus_comment pub trait Bus:
-                ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value> + sealed::Bus {}
+            #bus_comment pub trait Bus: ::tock_registers::Bus<<u8 as ::tock_registers::DataType>
+                ::Value> + sealed::Bus { const SIZE: usize = Self::PADDED_SIZE * 2; }
             impl Bus for Mmio32 {}
             impl Bus for Mmio64 {}
             impl sealed::Bus for Mmio32 {}
@@ -106,8 +106,8 @@ fn nested_array_definition_example() {
             pub enum Len<const N: usize> {}
             impl ::tock_registers::array::Len for Len<0usize> { const LEN: usize = 2; }
             impl ::tock_registers::array::Len for Len<1usize> { const LEN: usize = 3; }
-            #bus_comment pub trait Bus:
-                ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value> + sealed::Bus {}
+            #bus_comment pub trait Bus: ::tock_registers::Bus<<u8 as ::tock_registers::DataType>
+                ::Value> + sealed::Bus { const SIZE: usize = Self::PADDED_SIZE * 2 * 3; }
             impl Bus for Mmio32 {}
             impl Bus for Mmio64 {}
             impl sealed::Bus for Mmio32 {}
@@ -165,7 +165,8 @@ fn flat_array_reference_example() {
                 ::tock_registers::RegisterArray<Len, Element: status::Interface> {}
             pub enum Len {}
             impl ::tock_registers::array::Len for Len { const LEN: usize = 2; }
-            #bus_comment pub trait Bus: status::Bus + sealed::Bus {}
+            #bus_comment pub trait Bus: status::Bus + sealed::Bus
+                { const SIZE: usize = <Self as status::Bus>::SIZE * 2; }
             impl Bus for Mmio32 {}
             impl Bus for Mmio64 {}
             impl sealed::Bus for Mmio32 {}
@@ -202,7 +203,8 @@ fn nested_array_reference_example() {
             pub enum Len<const N: usize> {}
             impl ::tock_registers::array::Len for Len<0usize> { const LEN: usize = 2; }
             impl ::tock_registers::array::Len for Len<1usize> { const LEN: usize = 3; }
-            #bus_comment pub trait Bus: status::Bus + sealed::Bus {}
+            #bus_comment pub trait Bus: status::Bus + sealed::Bus
+                { const SIZE: usize = <Self as status::Bus>::SIZE * 2 * 3; }
             impl Bus for Mmio32 {}
             impl Bus for Mmio64 {}
             impl sealed::Bus for Mmio32 {}

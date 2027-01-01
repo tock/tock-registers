@@ -29,8 +29,8 @@ fn scalar_definition() {
             /// with both real hardware and fake implementations of the register (for unit testing).
             pub trait Interface: ::tock_registers::Register<DataType = u8> + Read + Write {}
             /// Buses supported by this register.
-            pub trait Bus:
-                ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value> + sealed::Bus {}
+            pub trait Bus: ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value>
+                + sealed::Bus { const SIZE: usize = Self::PADDED_SIZE; }
             impl Bus for Mmio32 {}
             impl Bus for Mmio64 {}
             impl sealed::Bus for Mmio32 {}
@@ -100,8 +100,8 @@ fn array_definition() {
             pub enum Len {}
             impl ::tock_registers::array::Len for Len { const LEN: usize = 2; }
             /// Buses supported by this register.
-            pub trait Bus:
-                ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value> + sealed::Bus {}
+            pub trait Bus: ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value>
+                + sealed::Bus { const SIZE: usize = Self::PADDED_SIZE * 2; }
             impl Bus for Mmio32 {}
             impl Bus for Mmio64 {}
             impl sealed::Bus for Mmio32 {}
@@ -172,7 +172,8 @@ fn scalar_reference() {
             /// with both real hardware and fake implementations of the register (for unit testing).
             pub trait Interface: status::Interface {}
             /// Buses supported by this register.
-            pub trait Bus: status::Bus + sealed::Bus {}
+            pub trait Bus: status::Bus + sealed::Bus
+                { const SIZE: usize = <Self as status::Bus>::SIZE; }
             impl Bus for Mmio32 {}
             impl Bus for Mmio64 {}
             impl sealed::Bus for Mmio32 {}
@@ -211,7 +212,8 @@ fn array_reference() {
             impl ::tock_registers::array::Len for Len<0usize> { const LEN: usize = 2; }
             impl ::tock_registers::array::Len for Len<1usize> { const LEN: usize = 3; }
             /// Buses supported by this register.
-            pub trait Bus: status::Bus + sealed::Bus {}
+            pub trait Bus: status::Bus + sealed::Bus
+                { const SIZE: usize = <Self as status::Bus>::SIZE * 2 * 3; }
             impl Bus for Mmio32 {}
             impl Bus for Mmio64 {}
             impl sealed::Bus for Mmio32 {}

@@ -116,33 +116,33 @@ fn offsets() {
                     "offset mismatch for bus Mmio32");
                 assert!(0 == ::tock_registers::internal::core::convert::identity(0),
                     "offset mismatch for bus Mmio64");
-                assert!(4 == ::tock_registers::internal::core::convert::identity(
-                    0 + <real_variable_size<Mmio32> as ::tock_registers::Span>::SIZE),
-                    "offset mismatch for bus Mmio32");
-                assert!(8 == ::tock_registers::internal::core::convert::identity(
-                    0 + <real_variable_size<Mmio64> as ::tock_registers::Span>::SIZE),
-                    "offset mismatch for bus Mmio64");
-                assert!(8 == ::tock_registers::internal::core::convert::identity(
-                    4 + <real_size_variable_pos<Mmio32> as ::tock_registers::Span>::SIZE),
-                    "offset mismatch for bus Mmio32");
-                assert!(12 == ::tock_registers::internal::core::convert::identity(
-                    8 + <real_size_variable_pos<Mmio64> as ::tock_registers::Span>::SIZE),
-                    "offset mismatch for bus Mmio64");
+                assert!(4 == ::tock_registers::internal::core::convert::identity(0 + <Mmio32 as
+                    ::tock_registers::Bus<<usize as ::tock_registers::DataType>::Value>>::
+                    PADDED_SIZE), "offset mismatch for bus Mmio32");
+                assert!(8 == ::tock_registers::internal::core::convert::identity(0 + <Mmio64 as
+                    ::tock_registers::Bus<<usize as ::tock_registers::DataType>::Value>>::
+                    PADDED_SIZE), "offset mismatch for bus Mmio64");
+                assert!(8 == ::tock_registers::internal::core::convert::identity(4 + <Mmio32 as
+                    ::tock_registers::Bus<<u32 as ::tock_registers::DataType>::Value>>::PADDED_SIZE
+                    ), "offset mismatch for bus Mmio32");
+                assert!(12 == ::tock_registers::internal::core::convert::identity(8 + <Mmio64 as
+                    ::tock_registers::Bus<<u32 as ::tock_registers::DataType>::Value>>::PADDED_SIZE
+                    ), "offset mismatch for bus Mmio64");
                 assert!(12 == ::tock_registers::internal::core::convert::identity(8 + 4),
                     "offset mismatch for bus Mmio32");
                 assert!(12 == ::tock_registers::internal::core::convert::identity(12 + 0),
                     "offset mismatch for bus Mmio64");
-                assert!(16 == ::tock_registers::internal::core::convert::identity(
-                    12 + <real_fixed_pos<Mmio32> as ::tock_registers::Span>::SIZE),
+                assert!(16 == ::tock_registers::internal::core::convert::identity(12 + <Mmio32 as
+                    ::tock_registers::Bus<<u32 as ::tock_registers::DataType>::Value>>::PADDED_SIZE
+                    ), "offset mismatch for bus Mmio32");
+                assert!(16 == ::tock_registers::internal::core::convert::identity(12 + <Mmio64 as
+                    ::tock_registers::Bus<<u32 as ::tock_registers::DataType>::Value>>::PADDED_SIZE
+                    ), "offset mismatch for bus Mmio64");
+                assert!(21 == ::tock_registers::internal::core::convert::identity(20 + <Mmio32 as
+                    ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value>>::PADDED_SIZE),
                     "offset mismatch for bus Mmio32");
-                assert!(16 == ::tock_registers::internal::core::convert::identity(
-                    12 + <real_fixed_pos<Mmio64> as ::tock_registers::Span>::SIZE),
-                    "offset mismatch for bus Mmio64");
-                assert!(21 == ::tock_registers::internal::core::convert::identity(
-                    20 + <real_padded_pos<Mmio32> as ::tock_registers::Span>::SIZE),
-                    "offset mismatch for bus Mmio32");
-                assert!(25 == ::tock_registers::internal::core::convert::identity(
-                    24 + <real_padded_pos<Mmio64> as ::tock_registers::Span>::SIZE),
+                assert!(25 == ::tock_registers::internal::core::convert::identity(24 + <Mmio64 as
+                    ::tock_registers::Bus<<u8 as ::tock_registers::DataType>::Value>>::PADDED_SIZE),
                     "offset mismatch for bus Mmio64");
             };
             mod sealed { pub trait Bus {} }

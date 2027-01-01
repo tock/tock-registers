@@ -93,7 +93,7 @@ pub fn generate(env: Env, tock_registers: &Path, layout: &Layout, fields: &[Fiel
         let element_type = &register.element_type;
         let mut interface_bound;
         let mut real;
-        let mut real_per_bus: Vec<_>;
+        let mut size_per_bus: Vec<_>;
         // If statement that handles differences between register definitions (which have
         // operations) and register references (which do not).
         if let Some(operations) = &register.operations {
@@ -101,7 +101,13 @@ pub fn generate(env: Env, tock_registers: &Path, layout: &Layout, fields: &[Fiel
                 quote![#tock_registers::Register<DataType = #element_type> #(+ #operations)*];
             let real_name = format_ident!("real_{name}");
             real = quote![#real_name<B>];
-            real_per_bus = buses.iter().map(|b| quote![#real_name<#b>]).collect();
+            size_per_bus = buses
+                .iter()
+                .map(|b| {
+                    quote![<#b as #tock_registers::Bus
+                        <<#element_type as #tock_registers::DataType>::Value>>::PADDED_SIZE]
+                })
+                .collect();
             bus_bounds.extend(
                 quote![+ #tock_registers::Bus<<#element_type as #tock_registers::DataType>::Value>],
             );
@@ -116,9 +122,9 @@ pub fn generate(env: Env, tock_registers: &Path, layout: &Layout, fields: &[Fiel
         } else {
             interface_bound = quote![#element_type::Interface];
             real = quote![#element_type::Real<B>];
-            real_per_bus = buses
+            size_per_bus = buses
                 .iter()
-                .map(|b| quote![#element_type::Real<#b>])
+                .map(|b| quote![<#b as #element_type::Bus>::SIZE])
                 .collect();
             bus_bounds.extend(quote_spanned![element_type.span()=>+ #element_type::Bus]);
         };
@@ -147,9 +153,9 @@ pub fn generate(env: Env, tock_registers: &Path, layout: &Layout, fields: &[Fiel
                 impl #tock_registers::array::Len for #len_type { const LEN: usize = #size; }
             });
             real = quote![#tock_registers::RealRegisterArray<#real, lengths::#len_type>];
-            for r in &mut real_per_bus {
-                *r = quote![#tock_registers::RealRegisterArray<#r, lengths::#len_type>];
-            }
+            size_per_bus
+                .iter_mut()
+                .for_each(|s| s.extend(quote![* #size]));
         }
         interface_fields.extend(quote! {
             type #name<'s>: #interface_bound where Self: 's;
@@ -184,9 +190,9 @@ pub fn generate(env: Env, tock_registers: &Path, layout: &Layout, fields: &[Fiel
                 &field.offsets,
             );
             cumulative_sizes.clear();
-            for (bus_idx, bus_real) in real_per_bus.into_iter().enumerate() {
+            for (bus_idx, bus_size) in size_per_bus.into_iter().enumerate() {
                 let offset = &field.offsets[bus_idx];
-                cumulative_sizes.push(quote![#offset + <#bus_real as #tock_registers::Span>::SIZE]);
+                cumulative_sizes.push(quote![#offset + #bus_size]);
             }
         }
         interface_impl_items.extend(quote! {
